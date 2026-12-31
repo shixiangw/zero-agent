@@ -1,0 +1,1173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https: http:; base-uri 'none'; form-action 'none'">
+<title>Zero Agent</title>
+<!--
+MIT License
+
+Copyright (c) 2026 shixiangw
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<style>
+:root{
+  --paper:#faf9f5;--ink:#262724;--muted:#696b66;--line:#e6e4dc;--light:#f5f5f0;
+  --accent:#ee652f;--hover:#d9511c;--red:#b23127;--green:#347058;
+  --shadow:0 18px 50px -22px #41351c24,0 4px 12px -6px #3c341b10;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;border-radius:10px;background:none;cursor:pointer;font-weight:500;transition:background .15s,color .15s,transform .15s}
+button:enabled:hover{background:#2022190c}
+button:enabled:active{transform:translateY(1px)}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid #f49764;outline-offset:2px}
+input::placeholder,textarea::placeholder{color:#90928a}
+h1,h2,p,pre{margin:0}
+svg{width:19px;height:19px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.row,button{display:flex;align-items:center;gap:8px}
+button{justify-content:center;padding:7px 11px;white-space:nowrap}
+.between{justify-content:space-between}
+.icon{width:36px;height:36px;padding:0;flex:none}
+.bar{padding:6px clamp(20px,3.1vw,42px) 14px;height:58px}
+.brand{font-size:21px;letter-spacing:-.9px;font-weight:700;gap:11px}
+canvas{image-rendering:pixelated}
+.brand canvas{width:36px}
+nav{color:#484b45}
+.divider{background:#dcdcd5;width:1px;height:16px}
+main{width:min(742px,calc(100% - 40px));margin:auto;padding:0 0 max(32px,env(safe-area-inset-bottom))}
+#intro{text-align:center;padding-top:clamp(10px,calc(46svh - 284px),238px)}
+#land{display:block;margin:auto;width:min(100%,560px);height:auto}
+h1{font-size:clamp(30px,4.5vw,38px);line-height:1.35;letter-spacing:1px;margin:22px 0 32px;font-weight:650}
+h1:after{content:"";display:inline-block;background:var(--accent);width:.48em;height:.12em;margin-left:.14em}
+#composer{position:relative;padding:20px 18px 16px;border:1px solid #deded6;border-radius:24px;background:white;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
+#composer:focus-within{border-color:#bdbdb4;box-shadow:0 0 0 3px #423f2905,var(--shadow)}
+textarea{display:block;resize:none;width:100%;height:86px;max-height:35svh;background:none;font-size:17px;line-height:1.65;padding:0 5px;border:0;outline:none;caret-color:var(--accent)}
+.actions{gap:10px;margin-top:11px}
+.actions>div{min-width:0}
+.actions .left{gap:7px}
+#pick,#choose{font-size:14px;height:38px;color:#474a43}
+#pick{border:1px solid var(--line);border-radius:12px;padding:0 12px}
+#choose{min-width:0;padding:0 10px}
+.clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#choose svg:last-child{width:15px;color:var(--muted)}
+#models{position:absolute;z-index:2;bottom:67px;left:16px;width:min(350px,calc(100% - 32px));max-height:45svh;overflow:auto;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 50px #25231320}
+#models button{justify-content:flex-start;gap:12px;text-align:left;width:100%;padding:10px}
+#models small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+#models [aria-current=true]{background:var(--light)}
+#models [aria-current=true]:after{content:"✓";margin-left:auto;color:var(--green);font-weight:700}
+#newModel{border-top:1px solid var(--line);border-radius:0 0 10px 10px;color:var(--muted);margin-top:4px}
+.sendbox{gap:14px;flex:none}
+.shortcut{color:var(--muted);font-size:12px}
+.primary{background:var(--accent);color:#fff}
+.primary:enabled:hover{background:var(--hover)}
+#send,#stop{width:42px;height:42px;border-radius:14px;padding:0}
+#send:disabled{opacity:.82}
+#send svg{width:24px;height:24px;stroke-width:2.3}
+#stop{background:#2c2f2b;color:white}
+#stop svg{fill:currentColor;width:17px;height:17px}
+.meta{justify-content:center;gap:12px;color:var(--muted);margin-top:15px;font-size:13px}
+.meta svg,.small svg{width:16px;height:16px}
+.meta>span{gap:6px}
+.meta .divider{height:12px}
+.meta button{font-size:inherit;gap:6px;margin:0 -6px;padding:5px 7px}
+.meta button:hover{color:var(--ink)}
+.meta>span svg{color:var(--green)}
+#stream:before{content:"";width:25px;height:15px;border-radius:10px;background:radial-gradient(circle at 7.5px center,#fff 5px,transparent 5.7px),#aaa9a1}
+#stream[aria-checked=true]:before{background:radial-gradient(circle at 17.5px center,#fff 5px,transparent 5.7px),var(--green)}
+#stream:disabled{opacity:.65}
+#drop{position:absolute;inset:4px;border-radius:20px;border:2px dashed var(--accent);background:#fff7eeef;justify-content:center;color:#b14d1c;font-weight:600;pointer-events:none;z-index:1}
+.photos{display:flex;flex-wrap:wrap;gap:10px;max-height:180px;overflow:auto;padding:6px}
+.photos:empty{display:none}
+#uploads:not(:empty){margin:-5px 0 12px}
+.photo{position:relative}
+.thumb{border-radius:12px;overflow:hidden;padding:0;background:var(--light);border:1px solid #0001}
+.thumb img{width:auto;max-width:120px;min-width:48px;height:70px;object-fit:contain}
+.remove{position:absolute;top:-5px;right:-5px;width:22px;height:22px;color:white;background:#30322f;border:2px solid white;border-radius:50%;padding:0}
+.remove svg{width:13px;stroke-width:2.4}
+.remove:enabled:hover{background:var(--red)}
+#lightbox{max-width:92vw;width:fit-content;padding:0;line-height:0;background:transparent}
+#lightbox img{max-width:92vw;max-height:86svh;object-fit:contain}
+#lightbox button{position:absolute;right:10px;top:10px;border-radius:50%;color:white;background:#171815ab}
+#result{padding-top:clamp(14px,5svh,70px);margin:0 auto 42px}
+#question{width:fit-content;max-width:90%;border:1px solid var(--line);border-radius:20px 20px 5px 20px;background:#f1f0ea;margin-left:auto;padding:13px 18px}
+#question .photos{padding:3px 0}
+#questionText:not(:empty){max-height:32svh;overflow:auto}
+.prose{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.8}
+#replyHead{margin:30px 0 10px;gap:10px}
+#replyHead canvas{width:30px}
+#answerModel{font-size:15px}
+#answer{line-height:1.85}
+#answer.streaming:after{content:"";display:inline-block;width:6px;height:1em;vertical-align:-.1em;margin-left:3px;background:var(--accent);border-radius:1px}
+@media(prefers-reduced-motion:no-preference){
+  #answer.streaming:after{animation:pulse .75s ease-in-out infinite alternate}
+  @keyframes pulse{to{opacity:.25}}
+}
+#answer code{font: .88em/1.7 var(--mono);padding:2px 5px;background:#edece6;border-radius:5px}
+#answer .heading{font-size:1.14em;display:inline-block;margin:.25em 0}
+#answer .code{padding:10px 16px 16px;background:#272c30;color:#f5f4ec;margin:12px 0;border-radius:14px}
+#answer .code code{display:block;padding:0;overflow:auto;max-height:60svh;white-space:pre;background:none}
+.code .row,.code button{color:#d6dbd6;font:12px/1.6 var(--mono);margin-bottom:5px}
+.code button{margin:0 -5px 0 0}
+.code button:hover{background:#ffffff15}
+.small{padding:5px 7px;color:var(--muted);font-size:13px;gap:6px}
+#resultBar{margin:14px 0 0 -7px;gap:6px}
+#pending{color:var(--muted);gap:10px;padding:6px 0}
+#pending:before{content:"";width:13px;height:13px;border-radius:50%;border:2px solid #dfded7;border-top-color:var(--accent);animation:turn .8s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.error{font-size:14px;color:var(--red);overflow-wrap:anywhere}
+.error:empty{display:none}
+#notice{margin:10px 5px}
+dialog{border:1px solid #eeeae3;color:var(--ink);padding:24px;width:min(450px,calc(100% - 28px));max-height:92svh;border-radius:22px;box-shadow:0 30px 120px #30271530}
+dialog::backdrop{background:#27261f47;backdrop-filter:blur(5px)}
+dialog h2{font-weight:650;letter-spacing:.2px;font-size:20px}
+.modalHead{margin:0 -6px 18px 0}
+.modalHead button{color:var(--muted)}
+label{display:block;font-weight:550;margin:14px 0 6px;font-size:13px}
+input,select{height:42px;width:100%;border:1px solid #dbdcd5;border-radius:10px;background:white;padding:0 11px;outline:none}
+input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
+.keyLabel{margin-top:14px;margin-bottom:6px}
+.keyLabel label{margin:0}
+#removeKey{padding:1px 5px;font-size:12px;color:var(--red)}
+.field{position:relative}
+.field input{padding-right:46px}
+.field button{position:absolute;right:3px;top:3px;color:var(--muted)}
+.help{color:var(--muted);font-size:12px;margin-top:7px;overflow-wrap:anywhere}
+#endpointHint,#probeStatus code{font-family:var(--mono);font-size:11px}
+#probeStatus code{display:block;margin-top:4px;color:var(--muted);user-select:all}
+#keyHint.http{color:#9a501b}
+#model{min-width:0}
+#probe{height:42px;border:1px solid #f2ceb9;color:#a63e13;background:#fff6ef;font-size:13px;gap:6px}
+#probe:enabled:hover{background:#ffebdd}
+#probe:disabled svg{animation:turn 1s linear infinite}
+#detected{margin-top:8px;color:var(--green);background:#f4f8f4;border-color:#d4e3d8;font-size:13px}
+#detected option{color:var(--ink)}
+#probeStatus:empty{display:none}
+#probeStatus{color:var(--green)}
+#probeStatus.failed{color:var(--red)}
+#settings .error{margin-top:10px}
+.foot{margin-top:22px;justify-content:flex-end}
+.foot button{padding:9px 16px}
+.danger{color:var(--red);margin-right:auto}
+#list{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#list select{background:var(--light);border:0;min-width:0;flex:1}
+#list button{border:1px solid var(--line)}
+#preview{width:min(610px,calc(100% - 28px))}
+#target{font:12px/1.6 var(--mono);color:var(--muted);margin-bottom:10px;overflow-wrap:anywhere;user-select:all}
+#json{font:13px/1.7 var(--mono);max-height:46svh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border-radius:12px;background:var(--light)}
+#preview .foot{margin-top:12px}
+#checkNote{margin-top:14px}
+#preview .small{border:1px solid var(--line);padding:7px 12px}
+@media(max-width:640px){
+  .bar{height:54px;padding:2px 17px 12px}
+  .brand{font-size:18px;gap:8px}
+  .brand canvas{width:30px}
+  nav{gap:5px!important}
+  nav button{font-size:13px;padding:6px;gap:5px}
+  nav .divider{margin:0 3px}
+  .settingsLabel,.shortcut{display:none}
+  main{width:calc(100% - 30px)}
+  #intro{padding-top:clamp(8px,calc(42svh - 230px),150px)}
+  #land{width:min(100%,460px)}
+  h1{margin:20px 0 27px}
+  #composer{border-radius:20px;padding:15px 12px 12px}
+  textarea{font-size:16px;min-height:95px}
+  .actions .left{gap:2px}
+  #pick{width:38px;padding:0}
+  #pick span{display:none}
+  #pick svg{width:20px;height:20px}
+  #models{left:8px;bottom:60px;width:calc(100% - 16px)}
+  #send,#stop{width:39px;height:39px;border-radius:13px}
+  .meta{margin-top:12px;gap:10px;font-size:12px}
+  dialog{padding:19px}
+  .foot button{padding:8px 11px}
+  #result{margin-bottom:24px}
+}
+@media(max-width:360px){
+  .meta{gap:6px;font-size:11px}
+  .meta button{margin:0;padding:5px 0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.5 2.6 1.5 2.5-.6 2 3.4-1.8 2v2.5l1.8 2-2 3.4-2.5-.6-2.6 1.4L14 22h-4l-.7-2.5-2.6-1.4-2.5.6-2-3.4 1.8-2v-2.5l-1.8-2 2-3.4 2.5.6 2.6-1.5Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+  <symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.7"/><path d="m4 19 5-5 3 3 5-6 4 4"/></symbol>
+  <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3.5 7.3 12 12l8.5-4.7M12 12v10"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.8 8.8 8 11 4.2-2.2 8-6 8-11V5zM8.5 12l2.5 2.5 4.7-5"/></symbol>
+  <symbol id="braces" viewBox="0 0 24 24"><path d="M9 3H8a3 3 0 0 0-3 3v3c0 2-1 3-3 3 2 0 3 1 3 3v3a3 3 0 0 0 3 3h1m6-18h1a3 3 0 0 1 3 3v3c0 2 1 3 3 3-2 0-3 1-3 3v3a3 3 0 0 1-3 3h-1"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+<header class="bar row between">
+  <div class="brand row"><canvas class="bot" width="22" height="20" aria-hidden="true"></canvas>Zero Agent</div>
+  <nav class="row" aria-label="任务和模型">
+    <button id="start"><svg><use href="#plus"/></svg>新任务</button><span class="divider"></span>
+    <button id="configure" aria-label="模型设置"><svg><use href="#gear"/></svg><span class="settingsLabel">模型设置</span></button>
+  </nav>
+</header>
+<main>
+  <div id="intro">
+    <canvas id="land" width="280" height="88" aria-hidden="true"></canvas>
+    <h1>从零开始</h1>
+  </div>
+  <section id="result" aria-label="本次任务" hidden>
+    <div id="question"><div id="submitted" class="photos"></div><div id="questionText" class="prose" dir="auto"></div></div>
+    <div id="replyHead" class="row"><canvas class="bot" width="22" height="20" aria-hidden="true"></canvas><strong id="answerModel" class="clip"></strong></div>
+    <div id="pending" class="row" role="status">正在等待模型回复…</div>
+    <div id="answer" class="prose" dir="auto" aria-live="polite"></div>
+    <div id="failure" class="error" role="alert"></div>
+    <div id="resultBar" class="row">
+      <button class="small" id="copyAnswer"><svg><use href="#copy"/></svg><span>复制回复</span></button>
+      <button class="small" id="inspect"><svg><use href="#braces"/></svg>查看本次请求</button>
+    </div>
+  </section>
+  <section id="composer" aria-label="输入">
+    <div id="uploads" class="photos"></div>
+    <textarea autocorrect="off" autocapitalize="none" id="prompt" rows="3" dir="auto" placeholder="输入提示词，或拖入图片…" aria-label="提示词" spellcheck="false" autocomplete="off"></textarea>
+    <div class="row between actions">
+      <div class="row left">
+        <input type="file" hidden multiple accept="image/jpeg,image/png,image/webp" id="files">
+        <button id="pick" title="添加图片，也可以拖入或粘贴" aria-label="添加图片"><svg><use href="#picture"/></svg><span>添加图片</span></button>
+        <button id="choose" aria-expanded="false" aria-controls="models"><svg><use href="#cube"/></svg><span class="clip" id="modelName">选择模型</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div id="models" hidden>
+          <div id="choices"></div>
+          <button id="newModel"><svg><use href="#plus"/></svg>添加模型</button>
+        </div>
+      </div>
+      <div class="row sendbox">
+        <span class="shortcut">Shift + Enter 换行</span>
+        <button id="send" class="primary" title="发送 (Enter)" aria-label="发送" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+        <button id="stop" title="停止" aria-label="停止" hidden><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button>
+      </div>
+    </div>
+    <div class="row" id="drop" hidden><svg><use href="#picture"/></svg>松开以添加图片</div>
+  </section>
+  <p id="notice" class="error" role="alert"></p>
+  <div class="meta row">
+    <span class="row" title="不附带历史、系统提示词或工具描述"><svg><use href="#shield"/></svg>仅发送本次输入</span>
+    <span class="divider"></span>
+    <button id="stream" role="switch" aria-checked="true" title="接收并逐段显示回复。服务不支持时可关闭">流式输出</button>
+    <span class="divider"></span>
+    <button id="peek"><svg><use href="#braces"/></svg>请求预览</button>
+  </div>
+</main>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="row between modalHead">
+    <h2 id="settingsTitle">模型设置</h2>
+    <button class="icon dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="list" class="row"><select id="saved" aria-label="已配置的模型"></select><button id="add"><svg><use href="#plus"/></svg>新增</button></div>
+  <form id="profile" autocomplete="off">
+    <label for="protocol">服务协议</label>
+    <select id="protocol">
+      <option value="openai_compatible">OpenAI 兼容 · Chat Completions</option>
+      <option value="responses">OpenAI · Responses</option>
+      <option value="anthropic">Anthropic · Messages</option>
+      <option value="gemini">Google Gemini · GenerateContent</option>
+    </select>
+    <label for="base">接口地址 · Base URL</label>
+    <input id="base" type="url" required spellcheck="false" placeholder="https://api.example.com/v1" autocapitalize="none">
+    <p class="help" id="endpointHint"></p>
+    <div class="row between keyLabel">
+      <label for="key">API Key</label>
+      <button type="button" id="removeKey" hidden>移除已存密钥</button>
+    </div>
+    <div class="field">
+      <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="无需密钥时留空">
+      <button type="button" class="icon" id="reveal" aria-label="显示或隐藏密钥" aria-pressed="false"><svg><use href="#eye"/></svg></button>
+    </div>
+    <p class="help" id="keyHint"></p>
+    <label for="model">模型 ID</label>
+    <div class="row">
+      <input id="model" required spellcheck="false" autocapitalize="none">
+      <button type="button" id="probe" aria-controls="detected probeStatus">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 9.5A9 9 0 1 1 14.5 3.3M17 12a5 5 0 1 1-5-5M12 12l8-8"/><circle cx="12" cy="12" r="1"/></svg>
+        <span>探测模型</span>
+      </button>
+    </div>
+    <select id="detected" aria-label="探测到的模型" hidden></select>
+    <p class="help" id="probeStatus" role="status"></p>
+    <p class="error" id="invalid" role="alert"></p>
+    <div class="row foot"><button type="button" class="danger" id="forget">删除</button><button type="button" class="dismiss">取消</button><button type="submit" class="primary">保存并使用</button></div>
+  </form>
+</dialog>
+<dialog id="preview" aria-labelledby="previewTitle">
+  <div class="row between modalHead"><h2 id="previewTitle">请求预览</h2><button class="icon dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+  <div id="target"></div>
+  <pre id="json"></pre>
+  <p class="help" id="checkNote"></p>
+  <div class="row foot"><button class="small" id="copyBody"><svg><use href="#copy"/></svg><span>复制完整 JSON</span></button></div>
+</dialog>
+<dialog id="lightbox" aria-label="图片预览"><img alt="大图"><button class="icon dismiss" aria-label="关闭大图"><svg><use href="#close"/></svg></button></dialog>
+<script id="platform">
+"use strict";
+// macOS 打包时用 macos/platform.js 替换此脚本。浏览器只在当前页面内保留密钥。
+const usesKeychain=false;
+const storageName="zero-agent.providers";
+function browserKey(p){
+  const saved=profiles[p.id];
+  if(p.key)return p.key;
+  if(p.keep&&saved?.base===p.base&&saved.protocol===p.protocol)return saved.key;
+  return "";
+}
+async function platform(action,{id,config,enabled,text}={}){
+  if(action==="copy")return navigator.clipboard.writeText(text);
+  if(action==="stream")return localStorage.setItem("zero-agent.stream",String(enabled));
+  let items=profiles.slice(),index=selected,stream=streaming(),temporary=false;
+  if(action==="load"){
+    try{
+      stream=localStorage.getItem("zero-agent.stream")!=="false";
+      const saved=JSON.parse(localStorage.getItem(storageName));
+      if(saved){
+        items=saved.profiles.filter(p=>Object.hasOwn(protocols,p.protocol)&&p.model&&endpoint(p))
+          .map(({base,model,protocol,needsKey})=>({base,model,protocol,needsKey,key:""}));
+        index=items[saved.selected]?saved.selected:0;
+      }
+    }catch{temporary=true}
+  }else{
+    if(action==="save"){
+      const {base,model,protocol}=config,key=browserKey(config);
+      index=config.id??items.length;
+      items[index]={base,model,protocol,key,needsKey:!!key};
+    }else if(action==="delete"){
+      items.splice(id,1);
+      if(index>=id)index=Math.max(0,index-1);
+    }else if(action==="select")index=id;
+    else throw Error("未知操作。");
+    try{
+      const safe=items.map(({base,model,protocol,needsKey})=>({base,model,protocol,needsKey}));
+      localStorage.setItem(storageName,JSON.stringify({selected:index,profiles:safe}));
+    }catch{temporary=true}
+  }
+  return {profiles:items.map((item,id)=>({...item,id})),selected:index,stream,temporary};
+}
+
+// 逐段解码 UTF-8，空行结束一个 SSE 事件。CRLF 和中文字符都可能跨网络包。
+async function readEvents(body,signal,onEvent){
+  const reader=body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer="",event="",data=[];
+  function line(value){
+    if(value===""){
+      const stop=data.length&&onEvent(event,data.join("\n"));
+      event="";
+      data=[];
+      return stop;
+    }
+    if(value.startsWith("data:"))data.push(value.slice(5).replace(/^ /,""));
+    if(value.startsWith("event:"))event=value.slice(6).replace(/^ /,"");
+  }
+  try{
+    while(true){
+      const {value,done}=await reader.read();
+      signal.throwIfAborted();
+      if(done){
+        if(buffer)line(buffer.replace(/\r$/,""));
+        line("");
+        return;
+      }
+      buffer+=value;
+      const lines=buffer.split(/\r\n|\r(?!$)|\n/);
+      buffer=lines.pop();
+      for(const chunk of lines)if(line(chunk))return;
+    }
+  }finally{reader.cancel().catch(()=>{})}
+}
+async function request(url,config,signal,body=null,onEvent=null){
+  const key=browserKey(config),headers={};
+  if(body)headers["Content-Type"]="application/json";
+  if(onEvent)headers.Accept="text/event-stream, application/json";
+  if(config.protocol==="anthropic"){
+    headers["anthropic-version"]="2023-06-01";
+    headers["anthropic-dangerous-direct-browser-access"]="true";
+    if(key)headers["x-api-key"]=key;
+  }else if(key){
+    if(config.protocol==="gemini")headers["x-goog-api-key"]=key;
+    else headers.Authorization="Bearer "+key;
+  }
+  const res=await fetch(url,{method:body?"POST":"GET",headers,body,signal,
+    credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",cache:"no-store"});
+  if(!res.ok||!onEvent||!res.body||/json/i.test(res.headers.get("Content-Type")||""))return res;
+  await readEvents(res.body,signal,onEvent);
+  return {streamed:true};
+}
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+// 所有像素画只绘制在本地画布上，不参与请求。
+function landscape(){
+  let ctx=$("land").getContext("2d"), seed=357;
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
+  function dot(x,y,c){rect(x,y,1,1,c)}
+  function disk(x,y,r,c){
+    for(let j=-r;j<=r;j++){const d=Math.round(Math.sqrt(r*r-j*j));rect(x-d,y+j,2*d+1,1,c)}
+  }
+  function stripe(x,y,w,c){rect(x,y,w,1,c)}
+  const ink="#292e31", orange="#fb6a2b", white="#fff8e6", shadow="#b4c1bc";
+  const sky=ctx.createLinearGradient(0,0,0,58);
+  ["#faf9f5","#fff0d5","#ffd397","#ffa279"].forEach((c,i)=>sky.addColorStop(i/3,c));
+  rect(0,0,280,65,sky);
+  for(let i=0;i<115;i++)stripe(rand()*280,17+rand()*35,2+rand()*23,"#fff8e544");
+  disk(105,35,18,"#ffb05a");disk(105,35,17,"#ff9147");
+  for(const [x,y,w] of [[25,27,44],[61,16,26],[136,15,22],[195,20,51],[216,32,28],[77,34,18]]){
+    for(let i=0;i<w;i++){
+      const h=Math.floor((Math.sin(i/w*3.14)*.6+Math.sin(i/w*10)*.22+rand()*.14)*w/5);
+      rect(x+i,y-h,1,h+1,"#fff9e9"); if(rand()<.65)dot(x+i,y+1,"#ffdfae");
+    }
+    stripe(x-4,y,w+11,"#fff9e9");
+  }
+  for(let i=0;i<5;i++)stripe(83+rand()*24,37+i*3,rand()*20+5,"#ffd58d");
+  for(const [x,y] of [[65,26],[74,22],[127,29],[135,24],[117,11]]){
+    dot(x-2,y-1,ink);stripe(x-1,y,3,ink);dot(x,y+1,ink);dot(x+2,y-1,ink);
+  }
+  function ridge(points,light,dark){
+    for(let i=1;i<points.length;i++){
+      const [ax,ay]=points[i-1], [bx,by]=points[i];
+      for(let x=ax;x<bx;x++){
+        const y=Math.round(ay+(by-ay)*(x-ax)/(bx-ax)+rand()*1.4);
+        rect(x,y,1,65-y,by>ay?light:dark);
+        if(by<ay)rect(x,y,1,rand()*3,light);
+      }
+    }
+  }
+  ridge([[0,27],[25,35],[39,29],[55,39],[70,31],[82,41],[89,39],[107,49],[138,36],[160,42],[192,34],[205,38],[232,26],[280,35]],"#e9ad87","#d49a83");
+  ridge([[0,29],[25,26],[49,43],[60,39],[79,48],[88,46],[115,57],[153,45],[184,50],[216,38],[223,40],[253,26],[280,30]],"#b08b81","#947f82");
+  ridge([[0,32],[22,35],[50,48],[59,46],[83,54],[113,59],[150,52],[167,43],[194,47],[221,41],[245,38],[280,23]],"#7f8183","#686f7a");
+  rect(0,59,280,30,"#f6c591");
+  for(let i=0;i<400;i++){
+    const x=rand()*200,y=59+rand()*28;
+    stripe(x,y,1+rand()*12,Math.abs(x-101)<rand()*22?"#fff5c4":rand()<.48?"#cc9a79":"#fcdeaa");
+  }
+  function tree(x,y,h,c,light){
+    rect(x,y-h,1,h,c);
+    for(let j=3;j<h-2;j++){
+      const w=Math.floor(j*.22*(.5+(j%5)/7)+rand());
+      rect(x-w,y-h+j,w*2+1,1,c);
+      if(rand()<.55)stripe(x-w,y-h+j,w/2,light);
+    }
+  }
+  for(let x=0;x<280;x++){
+    const y=Math.floor(63-Math.pow(Math.abs(x-109)/22,1.78));
+    if(x<86||x>133){
+      rect(x,y,1,64-y,"#5a6b6a");
+      if(rand()<.45)tree(x,y+1,rand()*9+3,"#5a6b6a","#7b8376");
+    }
+  }
+  for(const [x,y,h] of [[29,69,34],[48,70,26],[57,71,18],[38,67,27],[227,64,38],[212,66,24],[245,70,32],[201,64,17],[236,64,24]]){
+    tree(x,y,h,"#344c4b","#64715a");
+  }
+  const ground=["#293f40","#324845","#60584a","#847052","#8d924f","#bbac52","#f6b84a"];
+  for(let x=0;x<280;x++){
+    if(x>92&&x<146)continue;
+    const y=Math.floor((x<93?61+x*.25:70+Math.cos(x*.11)*2-(x-146)*.09)+rand()*2);
+    rect(x,y,1,88-y,ground[0]);
+    for(let j=0;j<16;j++){
+      const n=Math.max(0,Math.round(5-j*.43-rand()*1.5));
+      rect(x,y+j,1,1,ground[n]);
+    }
+    if(rand()<.6)rect(x,y-rand()*4,1,4,ground[4]);
+    if(rand()<.18)rect(x,y-rand()*6,2,2,rand()<.7?orange:white);
+  }
+  // 让远景在两侧和下缘散开，保留方形像素。
+  for(let x=0;x<280;x+=2)for(let y=0;y<88;y+=2){
+    const edge=Math.max(0,(Math.abs(x-140)-94)/43,(y-74)/13);
+    const cut=edge+.4*Math.pow(Math.abs(x-140)/140,3)*Math.abs(y-46)/38;
+    if(cut>0 && (cut>=1||rand()<cut*cut))ctx.clearRect(x,y,2,2);
+  }
+  // 围巾、背包和坐在崖边的机身。
+  function sprite(x,y,rows,size=2){
+    const palette={k:ink,o:orange,r:"#c94321",w:white,g:shadow,b:"#718082",d:"#424c50",a:"#ffb748",e:"#a3f2df"};
+    rows.forEach((row,j)=>[...row].forEach((p,i)=>{if(palette[p])rect(x+i*size,y+j*size,size,size,palette[p])}));
+  }
+  sprite(142,48,[
+    "............rr...rrrooo..o",
+    "...........roorrroooooorro",
+    "......kkkkroooooorr...rrr.",
+    ".....kwwwwgkrrrkkk........",
+    "....kwgwwwggkkgggbk.......",
+    "....kwgkowgwgkwwwgk.......",
+    "....kggwwwkwgkgbbgk.......",
+    "..kkkkkkggkwgkgggbk.......",
+    ".kwwggdgkkkggkbbbkk.......",
+    ".kggkkgwwgkddkddkk........",
+    ".kddkkgggkkkkkkk..........",
+    "kgggkkddk.................",
+    "kwwkgwwgk.................",
+    "kkk.kgggk.................",
+    "....kkkk.................."
+  ]);
+  sprite(137,10,[
+    "............kkk.......",
+    "...........kaook......",
+    "...........koork......",
+    "............kkk.......",
+    ".............k........",
+    ".....kkkkkkkkkkkk.....",
+    "...kkwwwwwwwwwwwgkk...",
+    "..kwwwwwwwwwwwwwwwgk..",
+    ".kwwwgggggggggwwwwwgk.",
+    ".kwgkkkkkkkkkkkgwwggk.",
+    "kwgkdddddddddddkgwkkrk",
+    "kwkddkkkkkkkkkddkkoook",
+    "kwkkkwwkkkkwwkkdkkooork",
+    "kwkkkwwkkkkwwkkdkkaoork",
+    "kwkkkeekkkkeekkkkkoork",
+    "kgkkkkkkkkkkkkkdkgrrkk",
+    ".kgkkkkkkkkkkkkkgbbbk.",
+    ".kggggggggggggggbbbk..",
+    "..kkgggggggggggbbkk...",
+    "....kkkkkkkkkkkkk.....",
+    ".....kroooooooooork...",
+    ".....krrroooooorrrk...",
+    "......kkkkkkkkkkkk...."
+  ]);
+  document.querySelectorAll(".bot").forEach(canvas=>{
+    ctx=canvas.getContext("2d");
+    sprite(0,0,[
+      "..........ooo.........",
+      "..........ooo.........",
+      "...........k..........",
+      "....kkkkkkkkkkkkkk....",
+      "...kkkkkkkkkkkkkkkk...",
+      "..kkwwwwwwwwwwwwwwkk..",
+      "..kwwwwwwwwwwwwwwwwk..",
+      "..kwgkkkkkkkkkkkkgwk..",
+      "ookgkkkkkkkkkkkkkkgkoo",
+      "ookkkkwwkkkkkkwwkkkkoo",
+      "ookkkkwwkkkkkkwwkkkkoo",
+      "ookkkkwwkkkkkkwwkkkkoo",
+      "rrkkkkwwkkkkkkwwkkkkrr",
+      "..kgkkkkkkkkkkkkkkgk..",
+      "..kwgkkkkkkkkkkkkgwk..",
+      "..kkwwwwwwwwwwwwwwkk..",
+      "...kkggggggggggggkk...",
+      "....kkkkkkkkkkkkkk....",
+      "......oooooooooo......",
+      ".......rrrrrrrr......."
+    ],1);
+  });
+}
+landscape();
+
+const protocols={
+  openai_compatible:{base:"https://api.openai.com/v1",example:"gpt-4.1-mini",path:"/chat/completions"},
+  responses:{base:"https://api.openai.com/v1",example:"gpt-4.1-mini",path:"/responses"},
+  anthropic:{base:"https://api.anthropic.com/v1",example:"claude-sonnet-4-6",path:"/messages"},
+  gemini:{base:"https://generativelanguage.googleapis.com/v1beta",example:"gemini-2.5-flash",path:"/models/"}
+};
+const streaming=()=>$("stream").getAttribute("aria-checked")==="true";
+$("stream").onclick=async()=>{
+  const enabled=!streaming();
+  $("stream").setAttribute("aria-checked",String(enabled));
+  try{await platform("stream",{enabled})}
+  catch{$("notice").textContent="未能保存流式输出偏好。"}
+};
+function endpoint({protocol,base,model},catalog=false){
+  let url;
+  try{url=new URL(base)}catch{throw Error("请填写完整的接口地址。")}
+  if(!["http:","https:"].includes(url.protocol))throw Error("请填写 HTTP 或 HTTPS 地址。");
+  if(url.username||url.password||url.search||url.hash) throw Error("请用不含账号、查询参数或片段的接口地址，密钥请单独填写。");
+  let path=url.pathname.replace(/\/+$/,"");
+  const suffix=protocols[protocol].path;
+  if(protocol==="gemini")path=path.replace(/\/models\/[^/]+:(?:streamGenerateContent|generateContent)$/,"");
+  else if(path.endsWith(suffix))path=path.slice(0,-suffix.length);
+  path=path.replace(/\/models$/,"");
+  if(catalog)url.pathname=path+"/models";
+  else if(protocol==="gemini"){
+    if(!/^[a-zA-Z0-9_.-]+$/.test(model))throw Error("请填写 Gemini 模型 ID，不含 models/ 前缀。");
+    url.pathname=path+suffix+model+(streaming()?":streamGenerateContent":":generateContent");
+    if(streaming())url.searchParams.set("alt","sse");
+  }else url.pathname=path+suffix;
+  return url.href;
+}
+
+// 请求只取当前输入与选中模型。历史消息、页面文本和密钥不进入请求体。
+function makeRequest(config,text,images){
+  const {protocol,model}=config;
+  const message=content=>[{role:"user",content}];
+  const parts=text?[{type:"text",text}]:[];
+  let body;
+  if(protocol==="anthropic"){
+    const content=images.map(({type,data})=>({type:"image",source:{type:"base64",media_type:type,data}}));
+    body={model,max_tokens:4096,messages:message([...content,...parts])};
+  }else if(protocol==="gemini"){
+    const media=images.map(({type,data})=>({inlineData:{mimeType:type,data}}));
+    body={contents:[{role:"user",parts:[...media,...(text?[{text}]:[])]}]};
+  }else if(protocol==="responses"){
+    const content=text?[{type:"input_text",text}]:[];
+    for(const img of images)content.push({type:"input_image",image_url:img.src});
+    body={model,store:false,input:message(content)};
+  }else{
+    for(const img of images)parts.push({type:"image_url",image_url:{url:img.src}});
+    body={model,messages:message(images.length?parts:text)};
+  }
+  const stream=streaming();
+  if(stream&&protocol!=="gemini")body.stream=true;
+  return {url:config.base?endpoint(config):"",body:JSON.stringify(body),count:images.length,stream};
+}
+function answerText(protocol,data){
+  function read(parts){
+    if(typeof parts==="string")return parts;
+    if(!Array.isArray(parts))return "";
+    return parts.filter(p=>!p.thought).map(p=>p.text||p.refusal||"").filter(Boolean).join("\n");
+  }
+  if(protocol==="anthropic")return read(data.content);
+  if(protocol==="gemini")return read(data.candidates?.[0]?.content?.parts);
+  if(protocol==="responses")return data.output_text || (data.output||[]).filter(item=>item.type==="message").map(item=>read(item.content)).join("\n");
+  const choice=data.choices?.[0],msg=choice?.delta||choice?.message;
+  return read(msg?.content)||msg?.refusal||"";
+}
+
+function streamPart(protocol,event,payload,hasText){
+  if(payload.trim()==="[DONE]")return {done:true};
+  if(!payload.trim()||event==="ping")return {};
+  let data;
+  try{data=JSON.parse(payload)}catch{throw Error("无法解析流式数据，请检查服务协议。")}
+  const type=data.type||event;
+  if(data.error||type==="error"||type==="response.failed"||type==="response.incomplete"){
+    const reason=data.error?.message||data.response?.error?.message||data.message||
+      data.response?.incomplete_details?.reason||"模型未完成回复。";
+    throw Error(String(reason).slice(0,400));
+  }
+  if(protocol==="responses"){
+    if(type==="response.output_text.delta"||type==="response.refusal.delta")return {text:data.delta};
+    if(type==="response.completed")return {done:true,text:hasText?"":answerText(protocol,data.response||{})};
+    return {};
+  }
+  if(protocol==="anthropic"){
+    if(type==="content_block_start"&&data.content_block?.type==="text")return {text:data.content_block.text};
+    if(type==="content_block_delta"&&data.delta?.type==="text_delta")return {text:data.delta.text};
+    return {done:type==="message_stop"};
+  }
+  if(protocol==="gemini"){
+    return {text:answerText(protocol,data),done:!!data.candidates?.[0]?.finishReason};
+  }
+  const choice=data.choices?.[0];
+  if(!choice)return {};
+  return {text:answerText(protocol,data),done:!!choice.finish_reason};
+}
+
+const promptBox=$("prompt"), settings=$("settings");
+let profiles=[],selected=0,editing=-1,keepKey=false;
+async function updateProfiles(action,params){
+  const result=await platform(action,params);
+  if(action==="load")$("stream").setAttribute("aria-checked",String(result.stream));
+  $("notice").textContent=result.temporary?"无法使用浏览器存储，当前配置仅在本页有效。":"";
+  profiles=result.profiles;
+  selected=result.selected;
+  showSelected();
+}
+const missingKey=p=>!usesKeychain&&p?.needsKey&&!p.key;
+function showSelected(){
+  const p=profiles[selected];
+  $("modelName").textContent=p?p.model+(missingKey(p)?" · 需密钥":""):"选择模型";
+  $("choose").title=p?p.model+" · "+new URL(p.base).host:"配置模型";
+  $("choices").replaceChildren(...profiles.map((item,i)=>{
+    const button=document.createElement("button");
+    const name=document.createElement("span"), site=document.createElement("small");
+    const label=$("protocol").querySelector('option[value="'+item.protocol+'"]').textContent.split(" · ")[0];
+    name.className=site.className="clip";
+    name.textContent=item.model;
+    site.textContent=(missingKey(item)?"需密钥 · ":"")+label+" · "+new URL(item.base).host;
+    name.append(site);
+    button.append($("choose").querySelector("svg").cloneNode(true),name);
+    button.setAttribute("aria-current",String(i===selected));
+    button.onclick=async()=>{
+      toggleModels(false);
+      if(missingKey(item)){openSettings(i);return}
+      try{
+        await updateProfiles("select",{id:item.id});
+        promptBox.focus();
+      }catch(err){$("notice").textContent=err.message}
+    };
+    return button;
+  }));
+}
+function draftProfile(){
+  const p={protocol:$("protocol").value,base:$("base").value.trim(),model:$("model").value.trim(),key:$("key").value.trim(),keep:keepKey};
+  if(profiles[editing])p.id=profiles[editing].id;
+  return p;
+}
+// 只读取服务公开的模型目录，分页游标只用于同一地址，不发推理请求。
+async function listModels(url,config,signal){
+  const gemini=config.protocol==="gemini";
+  const cursorKey=gemini?"pageToken":config.protocol==="anthropic"?"after_id":"after";
+  const ids=new Set(), cursors=new Set();
+  while(true){
+    const res=await request(url,config,signal);
+    if([401,403].includes(res.status))throw Error("HTTP "+res.status+"，请检查 API Key 和模型列表访问权限。");
+    if([404,405].includes(res.status))throw Error("此地址未提供模型列表，请核对 Base URL 或手动填写模型 ID。");
+    if([502,503,504].includes(res.status))throw Error("HTTP "+res.status+"，请检查代理和模型服务是否可用。");
+    if(!res.ok)throw Error("探测失败（HTTP "+res.status+"），可手动填写模型 ID。");
+    const data=await res.json().catch(()=>null);
+    const rows=Array.isArray(data)?data:data?.data??data?.models;
+    if(!Array.isArray(rows))throw Error("未收到有效的模型列表，请检查地址和协议。");
+    for(const item of rows){
+      if(gemini&&Array.isArray(item?.supportedGenerationMethods)&&!item.supportedGenerationMethods.includes("generateContent"))continue;
+      const id=typeof item==="string"?item:item?.id??item?.name;
+      if(typeof id!=="string")continue;
+      const name=gemini?id.trim().replace(/^models\//,""):id.trim();
+      if(name)ids.add(name);
+    }
+    const next=gemini?data.nextPageToken:data.has_more&&data.last_id;
+    if(!next||cursors.has(next))break;
+    cursors.add(next);
+    url.searchParams.set(cursorKey,next);
+  }
+  return [...ids];
+}
+let probing=null;
+const detected=$("detected"), statusLine=$("probeStatus");
+function setProbing(busy){
+  $("probe").disabled=busy;
+  $("probe").querySelector("span").textContent=busy?"探测中…":"探测模型";
+}
+function resetProbe(){
+  probing?.abort();
+  probing=null;
+  setProbing(false);
+  detected.hidden=true;
+  detected.replaceChildren();
+  statusLine.textContent="";
+  statusLine.classList.remove("failed");
+}
+$("probe").onclick=async()=>{
+  resetProbe();
+  $("invalid").textContent="";
+  const config=draftProfile(),controller=new AbortController();
+  probing=controller;
+  const timer=setTimeout(()=>controller.abort(),15000);
+  setProbing(true);
+  let url;
+  try{
+    url=new URL(endpoint(config,true));
+    const ids=await listModels(url,config,controller.signal);
+    if(probing!==controller)return;
+    if(!ids.length)throw Error("未找到可用模型，仍可手动填写模型 ID。");
+    detected.add(new Option("发现 "+ids.length+" 个模型，点击选择",""));
+    detected.options[0].disabled=true;
+    for(const id of ids)detected.add(new Option(id,id));
+    detected.hidden=false;
+    const current=$("model").value.trim();
+    if(ids.length===1&&!current){
+      $("model").value=ids[0];
+      hint();
+      statusLine.textContent="已填入唯一的模型。";
+    }else if(ids.includes(current)){
+      detected.value=current;
+      statusLine.textContent="发现 "+ids.length+" 个模型，当前模型在列表中。";
+    }else detected.selectedIndex=0;
+  }catch(err){
+    if(probing!==controller)return;
+    statusLine.classList.add("failed");
+    statusLine.textContent=controller.signal.aborted?"探测超时，请核对服务地址和端口。":requestError(err);
+    if(url){
+      const target=document.createElement("code");
+      target.textContent="GET "+url.origin+url.pathname+" · 端口 "+(url.port||(url.protocol==="http:"?"80":"443"));
+      statusLine.append(target);
+    }
+  }finally{
+    clearTimeout(timer);
+    if(probing===controller){probing=null;setProbing(false)}
+  }
+};
+detected.onchange=()=>{
+  if(!detected.value)return;
+  $("model").value=detected.value;
+  statusLine.textContent="";
+  hint();
+};
+function hint(){
+  const p=draftProfile(),spec=protocols[p.protocol];
+  const http=/^http:/i.test(p.base);
+  $("keyHint").classList.toggle("http",http);
+  $("keyHint").textContent=(http?"HTTP 明文传输，请确认网络可信。":"")+
+    (usesKeychain?"密钥保存在本机钥匙串。":"密钥刷新后清除。接口需允许浏览器跨域访问。");
+  $("removeKey").hidden=!keepKey;
+  $("key").placeholder=keepKey?"已保存，留空沿用，输入新密钥可替换":"无需密钥时留空";
+  if(missingKey(profiles[editing]))$("key").placeholder="请重新输入密钥";
+  try{$("probe").title="GET "+endpoint(p,true)}catch{$("probe").title="填写接口地址后读取模型列表"}
+  if(!detected.hidden){
+    detected.value=p.model;
+    if(detected.selectedIndex<0)detected.selectedIndex=0;
+  }
+  $("model").placeholder="例如 "+spec.example;
+  $("invalid").textContent="";
+  try{$("endpointHint").textContent="POST "+endpoint({...p,model:p.model||spec.example})}
+  catch{$("endpointHint").textContent="填写含版本号的 Base URL，或完整请求地址。"}
+}
+function edit(i){
+  resetProbe();
+  editing=i;
+  const p=profiles[i];
+  $("saved").replaceChildren(...profiles.map((item,n)=>new Option(item.model+" · "+new URL(item.base).host+" · "+item.protocol,n)));
+  if(!p)$("saved").add(new Option("新模型",-1));
+  $("saved").value=String(i);
+  $("list").hidden=!profiles.length;
+  $("forget").hidden=!p;
+  $("protocol").value=p?.protocol||"openai_compatible";
+  $("base").value=p?.base||protocols.openai_compatible.base;
+  $("model").value=p?.model||"";
+  $("key").type="password";
+  $("key").value="";
+  $("reveal").setAttribute("aria-pressed","false");
+  keepKey=!!p?.needsKey&&!missingKey(p);
+  hint();
+}
+function openSettings(i=profiles.length?selected:-1){
+  if(running)return;
+  edit(i);
+  settings.showModal();
+  if(missingKey(profiles[i]))$("key").focus();
+  else if(i===-1)$("base").focus();
+}
+function toggleModels(open){
+  $("models").hidden=!open;
+  $("choose").setAttribute("aria-expanded",String(open));
+}
+$("configure").onclick=()=>openSettings();
+$("choose").onclick=()=>profiles.length?toggleModels($("models").hidden):openSettings();
+$("newModel").onclick=()=>{toggleModels(false);openSettings(-1)};
+document.addEventListener("pointerdown",e=>{
+  if(!e.target.closest("#models,#choose"))toggleModels(false);
+});
+document.addEventListener("focusin",e=>{
+  if(!e.target.closest("#models,#choose"))toggleModels(false);
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("models").hidden){toggleModels(false);$("choose").focus()}
+});
+$("saved").onchange=()=>edit(Number($("saved").value));
+$("add").onclick=()=>{edit(-1);$("protocol").focus()};
+$("model").oninput=()=>{if(!detected.hidden)statusLine.textContent="";hint()};
+$("key").oninput=resetProbe;
+$("removeKey").onclick=()=>{resetProbe();keepKey=false;$("key").value="";hint();$("key").placeholder="保存后移除原密钥";$("key").focus()};
+$("base").oninput=()=>{resetProbe();keepKey=false;$("key").value="";hint()};
+$("protocol").onchange=()=>{
+  resetProbe();
+  keepKey=false;
+  $("base").value=protocols[$("protocol").value].base;
+  $("model").value=$("key").value="";
+  hint();
+};
+$("reveal").onclick=()=>{
+  const show=$("key").type==="password";
+  $("key").type=show?"text":"password";
+  $("reveal").setAttribute("aria-pressed",String(show));
+};
+async function finishSettings(action,params){
+  resetProbe();
+  try{
+    await updateProfiles(action,params);
+    settings.close();
+    promptBox.focus();
+  }catch(err){$("invalid").textContent=err.message}
+}
+$("profile").onsubmit=e=>{
+  e.preventDefault();
+  const p=draftProfile();
+  if(!p.model){$("invalid").textContent="请填写模型 ID。";return}
+  try{endpoint(p)}catch(err){$("invalid").textContent=err.message;return}
+  finishSettings("save",{config:p});
+};
+$("forget").onclick=()=>{
+  if(confirm("删除此模型配置和它的密钥？"))finishSettings("delete",{id:profiles[editing].id});
+};
+settings.onclose=()=>{resetProbe();$("key").value=""};
+document.querySelectorAll(".dismiss").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+document.querySelectorAll("dialog").forEach(d=>d.onclick=e=>{
+  if(e.target===d && !d.matches(":hover"))d.close();
+});
+
+let images=[],reading=false,running=null,lastRequest=null;
+function refresh(){
+  const busy=!!running||reading;
+  $("send").hidden=!!running;
+  $("stop").hidden=!running;
+  $("send").disabled=busy||(!images.length&&!promptBox.value.trim());
+  ["pick","peek","start","configure","choose","stream"].forEach(id=>$(id).disabled=busy);
+  document.querySelectorAll(".remove").forEach(b=>b.disabled=busy);
+  promptBox.style.height="auto";
+  promptBox.style.height=Math.max(86,promptBox.scrollHeight)+"px";
+}
+function showImages(container,items){
+  container.replaceChildren();
+  items.forEach((img,index)=>{
+    const wrap=document.createElement("div"), view=document.createElement("button"), el=new Image();
+    wrap.className="photo";
+    view.className="thumb";
+    el.src=img.src;
+    el.alt="查看第 "+(index+1)+" 张图片";
+    view.append(el);
+    view.onclick=()=>{
+      $("lightbox").querySelector("img").src=img.src;
+      $("lightbox").showModal();
+    };
+    wrap.append(view);
+    if(container===$("uploads")){
+      const remove=document.createElement("button");
+      remove.className="remove";
+      remove.setAttribute("aria-label","移除第 "+(index+1)+" 张图片");
+      remove.append(document.querySelector(".dismiss svg").cloneNode(true));
+      remove.onclick=()=>{
+        images.splice(index,1);
+        showImages(container,images);
+        refresh();
+      };
+      wrap.append(remove);
+    }
+    container.append(wrap);
+  });
+}
+$("lightbox").onclose=()=>$("lightbox").querySelector("img").removeAttribute("src");
+async function loadImages(files){
+  if(!files.length||reading||running||document.querySelector("dialog[open]"))return;
+  reading=true;
+  $("notice").textContent="";
+  refresh();
+  try{
+    const loaded=[];
+    for(const file of files){
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type))
+        throw Error("请使用 PNG、JPEG 或 WebP 图片。");
+      const src=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result);
+        reader.onerror=()=>reject(Error("无法读取图片，请重新选择。"));
+        reader.readAsDataURL(file);
+      });
+      const img=new Image();
+      img.src=src;
+      await img.decode().catch(()=>{throw Error("图片无法解析，请检查文件。")});
+      loaded.push({src,type:file.type,data:src.slice(src.indexOf(",")+1)});
+    }
+    images.push(...loaded);
+    showImages($("uploads"),images);
+    promptBox.focus();
+  }catch(e){$("notice").textContent=e.message}
+  finally{reading=false;refresh()}
+}
+$("pick").onclick=()=>$("files").click();
+$("files").onchange=e=>{
+  loadImages([...e.target.files]);
+  e.target.value="";
+};
+document.addEventListener("paste",e=>{
+  if(!e.clipboardData.files.length||document.querySelector("dialog[open]"))return;
+  e.preventDefault();
+  loadImages([...e.clipboardData.files]);
+});
+document.addEventListener("dragover",e=>{
+  if(!e.dataTransfer.types.includes("Files"))return;
+  e.preventDefault();
+  if(!running&&!reading&&!document.querySelector("dialog[open]"))$("drop").hidden=false;
+});
+document.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("drop").hidden=true});
+document.addEventListener("drop",e=>{
+  $("drop").hidden=true;
+  if(!e.dataTransfer.files.length)return;
+  e.preventDefault();
+  loadImages([...e.dataTransfer.files]);
+});
+
+async function copyText(button,text){
+  const label=button.querySelector("span"), old=label.textContent;
+  button.disabled=true;
+  try{await platform("copy",{text});label.textContent="已复制"}
+  catch{label.textContent="复制失败，请手动选择"}
+  setTimeout(()=>{label.textContent=old;button.disabled=false},1500);
+}
+function preview(request,sent){
+  $("previewTitle").textContent=sent?"本次请求":"请求预览";
+  $("target").textContent=request.url?"POST "+request.url:"还未选择模型，以下按 OpenAI 兼容格式显示";
+  const compact=(k,v)=>{
+    if((k==="url"||k==="image_url"||k==="data")&&typeof v==="string"&&v.length>90)
+      return v.slice(0,45)+"… ["+v.length+" 字符]";
+    return v;
+  };
+  $("json").textContent=JSON.stringify(JSON.parse(request.body),compact,2);
+  $("checkNote").textContent=(request.count?request.count+" 张原图，复制时包含完整编码。":"")+
+    "页面只提交本次输入和接口参数。服务端可能另加指令。";
+  $("copyBody").onclick=()=>copyText($("copyBody"),request.body);
+  $("preview").showModal();
+  $("json").scrollTop=0;
+}
+$("preview").onclose=()=>{$("json").textContent="";$("copyBody").onclick=null};
+$("peek").onclick=()=>preview(makeRequest(profiles[selected]||{model:""},promptBox.value,images),false);
+$("inspect").onclick=()=>preview(lastRequest,true);
+
+// 仅格式化文本。模型输出的 HTML、链接和远程图片均不加载。
+function renderReply(text){
+  const answer=$("answer");
+  answer.replaceChildren();
+  $("copyAnswer").onclick=()=>copyText($("copyAnswer"),text);
+  const pieces=text.split(/(?:^|\n{1,2})```([^\n]*\n[\s\S]*?)^```[ \t]*(?:\n{1,2}|$)/gm);
+  pieces.forEach((chunk,i)=>{
+    if(i%2){
+      const block=document.createElement("div"), top=document.createElement("div");
+      const code=document.createElement("code"), copy=$("copyAnswer").cloneNode(true);
+      block.className="code";
+      top.className="row between";
+      copy.removeAttribute("id");
+      copy.hidden=copy.disabled=false;
+      copy.querySelector("span").textContent="复制代码";
+      const line=chunk.indexOf("\n"),lang=chunk.slice(0,line).trim();
+      code.textContent=chunk.slice(line+1);
+      copy.onclick=()=>copyText(copy,code.textContent);
+      top.append(lang.slice(0,30)||"代码",copy);
+      block.append(top,code);
+      answer.append(block);
+      return;
+    }
+    const parts=chunk.split(/(^#{1,6} [^\n]+|\*\*[^*\n]+\*\*|`[^`\n]+`)/gm);
+    parts.forEach((part,n)=>{
+      if(n%2===0){answer.append(part);return}
+      const inline=part.startsWith("`");
+      const el=document.createElement(inline?"code":"strong");
+      if(part.startsWith("#")){el.className="heading";el.textContent=part.replace(/^#+ /,"")}
+      else el.textContent=inline?part.slice(1,-1):part.slice(2,-2);
+      answer.append(el);
+    });
+  });
+}
+
+function clearDraft(){
+  images=[];
+  $("uploads").replaceChildren();
+  promptBox.value="";
+  $("notice").textContent="";
+}
+$("start").onclick=()=>{
+  if((images.length||promptBox.value)&&!confirm("清空当前草稿并开始新任务？"))return;
+  clearDraft();
+  lastRequest=null;
+  $("copyAnswer").onclick=null;
+  promptBox.placeholder="输入提示词，或拖入图片…";
+  $("intro").hidden=false;
+  $("result").hidden=true;
+  $("submitted").replaceChildren();
+  $("answer").textContent=$("failure").textContent=$("questionText").textContent="";
+  refresh();
+  promptBox.focus();
+};
+function requestError(err){
+  return !usesKeychain&&err instanceof TypeError?"浏览器无法读取响应。请检查地址、端口、代理和跨域权限。":err.message;
+}
+async function send(){
+  if($("send").disabled||running)return;
+  const config=profiles[selected];
+  if(!config||missingKey(config)){openSettings();return}
+  const text=promptBox.value, sentImages=images;
+  lastRequest=makeRequest(config,text,sentImages);
+  running=new AbortController();
+  $("intro").hidden=true;
+  $("result").hidden=$("pending").hidden=false;
+  $("answer").textContent=$("failure").textContent="";
+  $("copyAnswer").hidden=true;
+  $("copyAnswer").onclick=null;
+  $("answerModel").textContent=config.model;
+  $("questionText").textContent=text;
+  showImages($("submitted"),sentImages);
+  clearDraft();
+  promptBox.placeholder="输入新的独立任务…";
+  refresh();
+  promptBox.focus({preventScroll:true});
+  window.scrollTo(0,0);
+  const answer=$("answer"),live=document.createTextNode("");
+  let reply="",complete=false;
+  const nearEnd=()=>document.documentElement.scrollHeight-window.scrollY-window.innerHeight<48;
+  function receive(event,payload){
+    const part=streamPart(config.protocol,event,payload,!!reply);
+    if(typeof part.text==="string"&&part.text){
+      const follow=nearEnd();
+      if(!reply){
+        $("pending").hidden=true;
+        answer.classList.add("streaming");
+        answer.append(live);
+      }
+      reply+=part.text;
+      live.appendData(part.text);
+      if(follow)window.scrollTo(0,document.documentElement.scrollHeight);
+    }
+    complete=!!part.done;
+    return complete;
+  }
+  try{
+    const res=await request(lastRequest.url,config,running.signal,lastRequest.body,lastRequest.stream?receive:null);
+    if(res.streamed){
+      if(!complete)throw Error("连接提前结束，回复可能不完整。");
+    }else{
+      const data=await res.json().catch(()=>null);
+      if(!res.ok||data?.error){
+        const msg=String(data?.error?.message||data?.message||"请检查接口地址、模型和密钥。");
+        throw Error("HTTP "+res.status+" · "+msg.slice(0,400));
+      }
+      if(!data)throw Error("没有收到 JSON 回复，请检查服务协议与接口地址。");
+      reply=answerText(config.protocol,data);
+    }
+    if(!reply.trim())throw Error("模型没有返回文本。请核对模型能力和接口协议。");
+  }catch(err){
+    if(!promptBox.value&&!images.length){
+      promptBox.value=text;
+      images=sentImages;
+      showImages($("uploads"),images);
+    }
+    const message=running.signal.aborted?"已停止请求。":requestError(err);
+    $("failure").textContent=config.key?message.replaceAll(config.key,"***"):message;
+  }finally{
+    const follow=answer.classList.contains("streaming")&&nearEnd();
+    answer.classList.remove("streaming");
+    if(reply.trim()){
+      renderReply(reply);
+      $("copyAnswer").hidden=false;
+    }
+    running=null;
+    $("pending").hidden=true;
+    refresh();
+    if(follow)window.scrollTo(0,document.documentElement.scrollHeight);
+  }
+}
+$("stop").onclick=()=>running?.abort();
+$("send").onclick=send;
+promptBox.oninput=refresh;
+promptBox.onkeydown=e=>{
+  if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229&&!e.shiftKey&&!e.repeat&&
+    (!matchMedia("(pointer: coarse)").matches||e.metaKey||e.ctrlKey)){
+    e.preventDefault();
+    send();
+  }
+};
+refresh();
+updateProfiles("load").catch(err=>{$("notice").textContent=err.message});
+</script>
+</body>
+</html>

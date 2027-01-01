@@ -96,7 +96,7 @@ textarea{display:block;resize:none;width:100%;height:86px;max-height:35svh;backg
 #send svg{width:24px;height:24px;stroke-width:2.3}
 #stop{background:#2c2f2b;color:white}
 #stop svg{fill:currentColor;width:17px;height:17px}
-.meta{justify-content:center;gap:12px;color:var(--muted);margin-top:15px;font-size:13px}
+.meta{justify-content:center;flex-wrap:wrap;gap:2px 12px;color:var(--muted);margin-top:15px;font-size:13px}
 .meta svg,.small svg{width:16px;height:16px}
 .meta .divider{height:12px}
 .meta button{font-size:inherit;gap:6px;margin:0 -6px;padding:5px 7px}
@@ -104,8 +104,14 @@ textarea{display:block;resize:none;width:100%;height:86px;max-height:35svh;backg
 .meta [role=switch]:before{content:"";width:25px;height:15px;border-radius:10px;background:radial-gradient(circle at 7.5px center,#fff 5px,transparent 5.7px),#aaa9a1}
 .meta [aria-checked=true]:before{background:radial-gradient(circle at 17.5px center,#fff 5px,transparent 5.7px),var(--green)}
 .meta button:disabled{opacity:.65}
-#turnCount{color:var(--green);font-weight:600;font-variant-numeric:tabular-nums}
-#turnCount:empty{display:none}
+.meta>.row{gap:0}
+#historySwitch{margin-right:0;padding-right:4px}
+#pickHistory{color:var(--green);font-weight:600;gap:2px;margin-left:0;padding-left:4px}
+#pickHistory svg{width:14px}
+#turnCount,#estimate,#usage,#historyTotal{font-variant-numeric:tabular-nums}
+#estimate,#usage,#historyTotal{font-size:12px;color:var(--muted)}
+#estimate{white-space:nowrap}
+#usage{margin-left:auto}
 #drop{position:absolute;inset:4px;border-radius:20px;border:2px dashed var(--accent);background:#fff7eeef;justify-content:center;color:#b14d1c;font-weight:600;pointer-events:none;z-index:1}
 .photos{display:flex;flex-wrap:wrap;gap:10px;max-height:180px;overflow:auto;padding:6px}
 .photos:empty{display:none}
@@ -149,7 +155,7 @@ textarea{display:block;resize:none;width:100%;height:86px;max-height:35svh;backg
 .code button{margin:0 -5px 0 0}
 .code button:hover{background:#ffffff15}
 .small{padding:5px 7px;color:var(--muted);font-size:13px;gap:6px}
-#resultBar{margin:14px 0 0 -7px;gap:6px}
+#resultBar{margin:14px 0 0 -7px;gap:6px;flex-wrap:wrap}
 #pending{color:var(--muted);gap:10px;padding:6px 0}
 #pending:before{content:"";width:13px;height:13px;border-radius:50%;border:2px solid #dfded7;border-top-color:var(--accent);animation:turn .8s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
@@ -196,6 +202,29 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
 #preview .foot{margin-top:12px}
 #checkNote{margin-top:14px}
 #preview .small{border:1px solid var(--line);padding:7px 12px}
+#historyDialog{width:min(548px,calc(100% - 28px))}
+#historyDialog .modalHead{margin-bottom:14px}
+.historyModes{background:var(--light);border-radius:11px;padding:3px;gap:2px}
+.historyModes button{font-size:13px;color:var(--muted);padding:6px 11px;border-radius:8px}
+.historyModes [aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #27261f1c}
+#historyHint{margin:10px 0 14px}
+#turnList{display:grid;gap:10px;overflow:auto;max-height:48svh;overscroll-behavior:contain}
+#turnList:empty:after{content:"本任务还没有已完成的问答";color:var(--muted);padding:28px 0;text-align:center}
+.turn{min-width:0;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
+.turn:has(:checked){background:#f6faf7;border-color:#adccbd}
+.turn:focus-within{box-shadow:inset 0 0 0 2px var(--green)}
+.turn label{margin:0;display:flex;gap:11px;cursor:pointer}
+.turn input{margin:2px 0 0;flex:none;width:16px;height:16px;accent-color:var(--green)}
+.turnBody{flex:1;min-width:0}
+.turnHeading{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:5px;flex-wrap:wrap}
+.turn:has(:checked) .turnIndex{color:var(--green)}
+.turnHeading .turnIndex{font-weight:650}
+.turnText{display:block;max-height:8em;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}
+.turnReply{display:block;font-weight:400;color:var(--muted);margin-top:3px}
+.turn .photos{margin:8px 0 0 27px;padding:0;gap:6px}
+.turn .thumb img{height:44px;max-width:80px}
+#historyDialog .foot{margin-top:16px;flex-wrap:wrap}
+#historyTotal{margin-right:auto}
 @media(max-width:640px){
   .bar{height:54px;padding:2px 17px 12px}
   .brand{font-size:18px;gap:8px}
@@ -217,17 +246,21 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
   #pick svg{width:20px;height:20px}
   #models{left:8px;bottom:60px;width:calc(100% - 16px)}
   #send,#stop{width:39px;height:39px;border-radius:13px}
-  .meta{margin-top:12px;gap:10px;font-size:12px}
+  .meta{margin-top:12px;gap:3px 10px;font-size:12px}
+  #estimate{width:100%;text-align:center}
+  #estimateDivider{display:none}
+  #usage{width:100%;margin-left:7px}
   dialog{padding:19px}
   .foot button{padding:8px 11px}
   #result{margin-bottom:24px}
 }
 @media(max-width:480px){
   .depth-control .depthLabel,#choose svg:first-child{display:none}
-  .meta{gap:7px}
+  .meta{gap:3px 7px}
+  #historyTotal{width:100%}
 }
 @media(max-width:360px){
-  .meta{gap:6px;font-size:11px;justify-content:space-between}
+  .meta{gap:4px 6px;font-size:11px;justify-content:space-between}
   .meta button{margin:0;padding:5px 0}
   .meta .divider,#peek svg{display:none}
 }
@@ -271,6 +304,7 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
     <div id="resultBar" class="row">
       <button class="small" id="copyAnswer"><svg><use href="#copy"/></svg><span>复制回复</span></button>
       <button class="small" id="inspect"><svg><use href="#braces"/></svg>查看本次请求</button>
+      <span id="usage" title="模型服务为本次请求返回的用量" hidden></span>
     </div>
   </section>
   <section id="composer" aria-label="输入">
@@ -301,11 +335,16 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
   </section>
   <p id="notice" class="error" role="alert"></p>
   <div class="meta row">
-    <button id="historySwitch" role="switch" aria-checked="false" title="关闭时只发送本次输入。开启后带上当前任务内已完成的图文问答">带上历史<span id="turnCount"></span></button>
+    <div class="row">
+      <button id="historySwitch" role="switch" aria-checked="false">带上历史</button>
+      <button id="pickHistory" aria-haspopup="dialog" aria-controls="historyDialog" title="选择历史" hidden><span id="turnCount"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
     <span class="divider"></span>
     <button id="stream" role="switch" aria-checked="true" title="接收并逐段显示回复。服务不支持时可关闭">流式输出</button>
     <span class="divider"></span>
     <button id="peek"><svg><use href="#braces"/></svg>请求预览</button>
+    <span class="divider" id="estimateDivider"></span>
+    <span id="estimate" title="本地估算本次输入和所选问答的文字，不含图片和服务端模板。"></span>
   </div>
 </main>
 <dialog id="settings" aria-labelledby="settingsTitle">
@@ -348,6 +387,38 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
     <div class="row foot"><button type="button" class="danger" id="forget">删除</button><button type="button" class="dismiss">取消</button><button type="submit" class="primary">保存并使用</button></div>
   </form>
 </dialog>
+<dialog id="historyDialog" aria-labelledby="historyTitle" aria-describedby="historyHint">
+  <div class="row between modalHead">
+    <h2 id="historyTitle">选择历史</h2>
+    <button class="icon dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="row between">
+    <div class="row historyModes" role="group" aria-label="历史范围">
+      <button id="historyAll">全部历史</button>
+      <button id="historyManual">手动选择</button>
+    </div>
+    <button class="small" id="historyClear">清空选择</button>
+  </div>
+  <p class="help" id="historyHint"></p>
+  <div id="turnList"></div>
+  <div class="row foot">
+    <span id="historyTotal" role="status"></span>
+    <button class="dismiss" id="historyCancel">取消</button>
+    <button id="historyApply" class="primary">应用</button>
+  </div>
+</dialog>
+<template id="turnTemplate">
+  <div class="turn">
+    <label>
+      <input type="checkbox">
+      <span class="turnBody">
+        <span class="row between turnHeading"><span class="turnIndex"></span><span class="turnEstimate"></span></span>
+        <span class="turnText"><span class="turnQuestion" dir="auto"></span><span class="turnReply" dir="auto"></span></span>
+      </span>
+    </label>
+    <div class="photos"></div>
+  </div>
+</template>
 <dialog id="preview" aria-labelledby="previewTitle">
   <div class="row between modalHead"><h2 id="previewTitle">请求预览</h2><button class="icon dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
   <div id="target"></div>
@@ -640,17 +711,96 @@ function endpoint({protocol,base,model},catalog=false){
   return url.href;
 }
 
-// 任务记录只保存在内存中。开关决定下一次请求是否携带已完成的问答。
+// 只估算可见文字。图片按张数单列，模型模板和图片编码不计入。
+function textTokens(text){
+  // 以 1/12 Token 计，英文约四字符、数字约三字符计一个，中文按每字一个粗估。
+  let units=0;
+  for(const c of text){
+    if(/[a-zA-Z\s]/.test(c))units+=3;
+    else if(/[0-9]/.test(c))units+=4;
+    else units+=c.codePointAt(0)>0xffff?24:12;
+  }
+  return Math.ceil(units/12);
+}
+const number=n=>n.toLocaleString("en-US");
+const approx=n=>"≈ "+number(n)+" Token";
+const imageCount=n=>n?" · "+n+" 张图":"";
+function contextStats(history,text="",images=[]){
+  let tokens=textTokens(text),count=images.length;
+  for(const turn of history){
+    tokens+=turn.tokens;
+    count+=turn.images.length;
+  }
+  return {tokens,count,rounds:history.length};
+}
+
+// null 表示自动加入全部问答。手动选择以轮次对象为准，选满也不会自动扩大范围。
 const turns=[],depth=$("depth"),historySwitch=$("historySwitch");
+let selection=null;
 const withHistory=()=>historySwitch.getAttribute("aria-checked")==="true";
+function historyForRequest(){
+  if(!withHistory())return [];
+  return selection===null?turns:turns.filter(turn=>selection.has(turn));
+}
+function updateEstimate(){
+  const {tokens,count}=contextStats(historyForRequest(),promptBox.value,images);
+  $("estimate").textContent="预计输入 "+approx(tokens)+imageCount(count);
+}
 function setHistory(enabled){
   historySwitch.setAttribute("aria-checked",String(enabled));
-  $("turnCount").textContent=enabled?turns.length+" 轮":"";
-  historySwitch.title=enabled?"下次发送会带上当前任务中已完成的图文问答，不含思考内容。":"只发送本次输入。开启后会带上本任务内的图文问答，包括关闭期间的记录。";
-  promptBox.placeholder=enabled&&turns.length?"继续对话，或拖入图片…":
+  $("pickHistory").hidden=!enabled;
+  const count=selection===null?turns.length:selection.size;
+  const label=selection===null?count:"已选 "+count+"/"+turns.length;
+  $("turnCount").textContent=enabled?label+" 轮":"";
+  historySwitch.title=enabled?"点击轮数选择要带上的历史问答和原图。":"只发送本次输入。开启后可选择当前任务的图文问答。";
+  promptBox.placeholder=enabled&&count?"继续对话，或拖入图片…":
     $("result").hidden?"输入提示词，或拖入图片…":"输入新的独立任务…";
+  updateEstimate();
 }
 historySwitch.onclick=()=>setHistory(!withHistory());
+
+const historyDialog=$("historyDialog"),turnList=$("turnList");
+function checkedTurns(){
+  const boxes=turnList.querySelectorAll("input");
+  return turns.filter((_,i)=>boxes[i].checked);
+}
+function showHistoryMode(auto){
+  $("historyAll").setAttribute("aria-pressed",String(auto));
+  $("historyManual").setAttribute("aria-pressed",String(!auto));
+  $("historyHint").textContent=auto?"当前任务的所有成功问答和原图都会发送，包括后续新问答。":
+    "只发送勾选的问答和原图。新问答需另行勾选。";
+  const {tokens,count,rounds}=contextStats(checkedTurns());
+  $("historyTotal").textContent="已选 "+rounds+"/"+turns.length+" 轮 · "+approx(tokens)+imageCount(count);
+  $("historyClear").disabled=!rounds&&!auto;
+}
+$("pickHistory").onclick=()=>{
+  turnList.replaceChildren(...turns.map((turn,i)=>{
+    const row=$("turnTemplate").content.firstElementChild.cloneNode(true);
+    row.querySelector("input").checked=selection===null||selection.has(turn);
+    row.querySelector(".turnIndex").textContent="第 "+(i+1)+" 轮";
+    row.querySelector(".turnEstimate").textContent=approx(turn.tokens)+imageCount(turn.images.length);
+    row.querySelector(".turnQuestion").textContent=turn.text||"图片";
+    row.querySelector(".turnReply").textContent=turn.reply;
+    showImages(row.querySelector(".photos"),turn.images);
+    return row;
+  }));
+  showHistoryMode(selection===null);
+  historyDialog.showModal();
+  turnList.scrollTop=0;
+};
+turnList.onchange=$("historyManual").onclick=()=>showHistoryMode(false);
+function checkAll(checked){
+  for(const box of turnList.querySelectorAll("input"))box.checked=checked;
+  showHistoryMode(checked);
+}
+$("historyAll").onclick=()=>checkAll(true);
+$("historyClear").onclick=()=>checkAll(false);
+$("historyApply").onclick=()=>{
+  selection=$("historyAll").getAttribute("aria-pressed")==="true"?null:new Set(checkedTurns());
+  setHistory(true);
+  historyDialog.close();
+};
+historyDialog.onclose=()=>turnList.replaceChildren();
 
 function thinkingMode({protocol,model=""}){
   if(protocol==="openai_compatible"&&/minicpm[-_]?o[-_]?5[._-]5/i.test(model))return "switch";
@@ -725,11 +875,9 @@ function userMessage(protocol,text,images){
   return {role:"user",content};
 }
 function makeRequest(config,text,images){
-  const {protocol,model}=config,history=withHistory()?turns:[];
+  const {protocol,model}=config,history=historyForRequest();
   const messages=[];
-  let count=images.length;
   for(const turn of history){
-    count+=turn.images.length;
     messages.push(userMessage(protocol,turn.text,turn.images));
     messages.push(protocol==="gemini"?{role:"model",parts:[{text:turn.reply}]}:{role:"assistant",content:turn.reply});
   }
@@ -740,9 +888,12 @@ function makeRequest(config,text,images){
   else if(protocol==="anthropic")body={model,max_tokens:4096,messages};
   else body={model,messages};
   applyDepth(body,config);
-  const stream=streaming();
+  const stream=streaming(),url=config.base?endpoint(config):"";
   if(stream&&protocol!=="gemini")body.stream=true;
-  return {url:config.base?endpoint(config):"",body:JSON.stringify(body),count,rounds:history.length,stream};
+  if(stream&&protocol==="openai_compatible"&&url&&new URL(url).origin==="https://api.openai.com"){
+    body.stream_options={include_usage:true};
+  }
+  return {url,body:JSON.stringify(body),...contextStats(history,text,images),stream};
 }
 // 只提取接口公开的文本，不读取签名、加密块或工具调用。
 function replyParts(protocol,data){
@@ -807,16 +958,51 @@ function taggedReply(){
   };
 }
 
-function streamPart(protocol,event,payload){
-  if(payload.trim()==="[DONE]")return {done:true};
+// 流式统计是累计快照，按字段覆盖，未返回的字段保持缺省。
+function readUsage(protocol,data,usage){
+  const values=data.usage||data.usageMetadata||data.response?.usage||data.message?.usage;
+  if(!values)return;
+  function take(key,n){
+    if(Number.isSafeInteger(n)&&n>=0)usage[key]=n;
+  }
+  if(protocol==="gemini"){
+    take("input",values.promptTokenCount);
+    take("output",values.candidatesTokenCount);
+    take("thinking",values.thoughtsTokenCount);
+  }else if(protocol==="openai_compatible"){
+    take("input",values.prompt_tokens);
+    take("output",values.completion_tokens);
+  }else{
+    take("input",values.input_tokens);
+    take("output",values.output_tokens);
+    if(protocol==="anthropic"){
+      take("cacheRead",values.cache_read_input_tokens);
+      take("cacheWrite",values.cache_creation_input_tokens);
+    }
+  }
+}
+function showUsage({input,output,thinking,cacheRead=0,cacheWrite=0}){
+  const fields=[];
+  if(input!==undefined)fields.push("输入 "+number(input+cacheRead+cacheWrite));
+  if(output!==undefined)fields.push("输出 "+number(output));
+  if(thinking!==undefined)fields.push("思考 "+number(thinking));
+  const zero=input===0&&output===0&&!cacheRead&&!cacheWrite&&!thinking;
+  const counts=fields.join(" · ")+" Token";
+  $("usage").textContent=zero?"服务返回 · "+counts+"（实际用量未知）":fields.length?"本次用量 · "+counts:"";
+  $("usage").hidden=!fields.length;
+}
+class ProviderError extends Error {}
+function streamPart(protocol,event,payload,usage){
+  if(payload.trim()==="[DONE]")return {done:true,end:true};
   if(!payload.trim()||event==="ping")return {};
   let data;
   try{data=JSON.parse(payload)}catch{throw Error("无法解析流式数据，请检查服务协议。")}
+  readUsage(protocol,data,usage);
   const type=data.type||event;
   if(data.error||type==="error"||type==="response.failed"||type==="response.incomplete"){
     const reason=data.error?.message||data.response?.error?.message||data.message||
       data.response?.incomplete_details?.reason||"模型未完成回复。";
-    throw Error(String(reason).slice(0,400));
+    throw new ProviderError(String(reason).slice(0,400));
   }
   if(protocol==="responses"){
     if(type==="response.output_text.delta"||type==="response.refusal.delta")return {text:data.delta};
@@ -1081,7 +1267,8 @@ function refresh(){
   $("send").hidden=!!running;
   $("stop").hidden=!running;
   $("send").disabled=busy||(!images.length&&!promptBox.value.trim());
-  ["pick","peek","start","configure","choose","stream","historySwitch"].forEach(id=>$(id).disabled=busy);
+  ["pick","peek","start","configure","choose","stream","historySwitch","pickHistory"].forEach(id=>$(id).disabled=busy);
+  updateEstimate();
   depth.disabled=busy||depth.options.length===1;
   document.querySelectorAll(".remove").forEach(b=>b.disabled=busy);
   promptBox.style.height="auto";
@@ -1184,6 +1371,7 @@ function preview(request,sent){
   };
   $("json").textContent=JSON.stringify(JSON.parse(request.body),compact,2);
   $("checkNote").textContent=(request.rounds?"包含 "+request.rounds+" 轮历史问答和本次输入。":"仅包含本次输入。")+
+    "预计输入 "+approx(request.tokens)+"（仅文字）。"+
     (request.count?"共 "+request.count+" 张原图，复制时包含完整编码。":"")+
     "不附带思考内容。服务端可能另加指令。";
   $("copyBody").onclick=()=>copyText($("copyBody"),request.body);
@@ -1239,7 +1427,9 @@ $("start").onclick=()=>{
   if((images.length||promptBox.value)&&!confirm("清空当前草稿和任务记录，开始新任务？"))return;
   clearDraft();
   turns.length=0;
+  selection=null;
   lastRequest=null;
+  showUsage({});
   $("copyAnswer").onclick=null;
   $("intro").hidden=false;
   $("result").hidden=true;
@@ -1321,7 +1511,10 @@ async function send(){
   if(!config||missingKey(config)){openSettings();return}
   const text=promptBox.value, sentImages=images;
   lastRequest=makeRequest(config,text,sentImages);
-  running=new AbortController();
+  const controller=new AbortController();
+  running=controller;
+  const usage={};
+  showUsage(usage);
   $("intro").hidden=true;
   $("result").hidden=$("pending").hidden=false;
   $("answer").textContent=$("failure").textContent="";
@@ -1337,16 +1530,32 @@ async function send(){
   promptBox.focus({preventScroll:true});
   window.scrollTo(0,0);
   const view=replyView(config.protocol);
-  let complete=false;
+  let complete=false,tailTimer;
+  const tailEnd=Symbol();
   function accept(part){
     view.append(part);
     if(part.incomplete)throw Error("模型未完成回复，本轮不会加入历史。");
     complete=!!part.done;
-    return complete;
   }
-  const receive=(event,payload)=>accept(streamPart(config.protocol,event,payload));
+  function receive(event,payload){
+    const part=streamPart(config.protocol,event,payload,usage);
+    if(!complete)accept(part);
+    if(!complete)return false;
+    if(config.protocol!=="openai_compatible"||part.end)return true;
+    // Chat 的统计可能在 finish_reason 之后单独到达。兼容未发 [DONE] 也未关闭连接的服务。
+    tailTimer??=setTimeout(()=>controller.abort(tailEnd),1500);
+    return false;
+  }
   try{
-    const res=await request(lastRequest.url,config,running.signal,lastRequest.body,lastRequest.stream?receive:null);
+    const {signal}=controller;
+    const res=await request(lastRequest.url,config,signal,lastRequest.body,lastRequest.stream?receive:null)
+      .catch(err=>{
+        // 正文已正常结束时，统计尾包断开或损坏不影响正文。保留明确的服务错误和手动停止。
+        if(tailTimer!==undefined&&!(err instanceof ProviderError)&&(!signal.aborted||signal.reason===tailEnd)){
+          return {streamed:true};
+        }
+        throw err;
+      });
     if(res.streamed){
       if(!complete)throw Error("连接提前结束，回复可能不完整。");
     }else{
@@ -1356,11 +1565,13 @@ async function send(){
         throw Error("HTTP "+res.status+" · "+msg.slice(0,400));
       }
       if(!data)throw Error("没有收到 JSON 回复，请检查服务协议与接口地址。");
+      readUsage(config.protocol,data,usage);
       accept({...replyParts(config.protocol,data),done:true});
     }
-    running.signal.throwIfAborted();
+    if(signal.reason!==tailEnd)signal.throwIfAborted();
     if(!view.text.trim())throw Error("模型没有返回正文。请核对模型能力和接口协议。");
-    turns.push({text,images:sentImages,reply:view.text});
+    showUsage(usage);
+    turns.push({text,images:sentImages,reply:view.text,tokens:textTokens(text)+textTokens(view.text)});
   }catch(err){
     if(!promptBox.value&&!images.length){
       promptBox.value=text;
@@ -1370,6 +1581,7 @@ async function send(){
     const message=running.signal.aborted?"已停止请求。":requestError(err);
     $("failure").textContent=config.key?message.replaceAll(config.key,"***"):message;
   }finally{
+    clearTimeout(tailTimer);
     view.finish();
     running=null;
     $("pending").hidden=true;

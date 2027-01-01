@@ -10,13 +10,17 @@ const html = readFileSync(process.env.ZERO_AGENT_HTML || join(__dirname, '..', '
 const chatModel = 'gpt-5.1';
 const thought = '示例摘要🌱', reply = '示例答复';
 const chat = delta => ({ choices: [{ delta }] });
+const chatEnd = { choices: [{ delta: {}, finish_reason: 'stop' }] };
+const chatUsage = { prompt_tokens: 1234, completion_tokens: 36, completion_tokens_details: { reasoning_tokens: 2 } };
+const claudeUsage = { input_tokens: 1200, cache_read_input_tokens: 30, cache_creation_input_tokens: 4, output_tokens: 36 };
+const geminiUsage = { promptTokenCount: 1234, candidatesTokenCount: 36, thoughtsTokenCount: 2, totalTokenCount: 1272 };
 const protocols = [
   {
     id: 'openai_compatible', model: chatModel, path: '/chat/completions',
     check: body => assert.equal(body.reasoning_effort, 'high'),
     first: chat({ reasoning_content: thought }),
-    last: [chat({ content: reply }), '[DONE]'],
-    full: { choices: [{ message: { reasoning: thought, content: reply } }] }
+    last: [chat({ content: reply }), chatEnd],
+    full: { choices: [{ message: { reasoning: thought, content: reply } }], usage: chatUsage }
   },
   {
     id: 'responses', model: chatModel, path: '/responses',
@@ -26,7 +30,7 @@ const protocols = [
     },
     first: { type: 'response.reasoning_summary_text.delta', delta: thought },
     last: [{ type: 'response.output_text.delta', delta: reply }],
-    full: { output: [
+    full: { usage: { input_tokens: 1234, output_tokens: 36 }, output: [
       { type: 'reasoning', summary: [{ type: 'summary_text', text: thought }] },
       { type: 'message', content: [{ type: 'output_text', text: reply }] }
     ] }
@@ -41,9 +45,11 @@ const protocols = [
     last: [
       { type: 'content_block_delta', delta: { type: 'signature_delta', signature: 'hidden-signature' } },
       { type: 'content_block_delta', delta: { type: 'text_delta', text: reply } },
+      { type: 'message_delta', usage: { output_tokens: 15 } },
+      { type: 'message_delta', usage: { output_tokens: 36 } },
       { type: 'message_stop' }
     ],
-    full: { content: [{ type: 'thinking', thinking: thought }, { type: 'text', text: reply }] }
+    full: { usage: claudeUsage, content: [{ type: 'thinking', thinking: thought }, { type: 'text', text: reply }] }
   },
   {
     id: 'gemini', model: 'gemini-3-flash-preview', path: '/models/gemini-3-flash-preview:streamGenerateContent?alt=sse',
@@ -52,8 +58,8 @@ const protocols = [
       assert.equal(body.generationConfig.thinkingConfig.includeThoughts, true);
     },
     first: { candidates: [{ content: { parts: [{ thought: true, text: thought }] } }] },
-    last: [{ candidates: [{ content: { parts: [{ text: reply }] }, finishReason: 'STOP' }] }],
-    full: { candidates: [{ content: { parts: [{ thought: true, text: thought }, { text: reply }] } }] }
+    last: [{ usageMetadata: geminiUsage, candidates: [{ content: { parts: [{ text: reply }] }, finishReason: 'STOP' }] }],
+    full: { usageMetadata: geminiUsage, candidates: [{ content: { parts: [{ thought: true, text: thought }, { text: reply }] } }] }
   }
 ];
 
@@ -91,6 +97,12 @@ async function run(page, origin) {
   const enabled = async id => (await el(id).getAttribute('aria-checked')) === 'true';
   const done = () => el('stop').waitFor({ state: 'hidden' });
   const png = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]);
+  const label = async id => (await el(id).textContent()).replace(/[,\s]/g, '');
+  const estimate = async () => Number((await label('estimate')).match(/≈(\d+)Token/)[1]);
+  async function attach() {
+    await el('files').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await page.locator('#uploads img').waitFor();
+  }
 
   async function configure(id, model) {
     await click('configure');
@@ -108,24 +120,31 @@ async function run(page, origin) {
     assert.equal(await el('depth').inputValue(), 'default');
   }
 
-  async function send(prompt) {
+  async function send(prompt, copy = false) {
     await el('prompt').fill(prompt);
+    const tokens = await estimate();
     await click('peek');
     const preview = JSON.parse(await el('json').textContent());
     const rounds = ((preview.messages || preview.input || preview.contents).length - 1) / 2;
     const note = await el('checkNote').textContent();
     assert(note.includes(rounds ? '包含 ' + rounds + ' 轮历史问答' : '仅包含本次输入'));
-    if (JSON.stringify(preview).includes(png.slice(0, 20))) assert(note.includes('共 1 张原图'));
+    const images = JSON.stringify(preview).split(png.slice(0, 20)).length - 1;
+    if (images) assert(note.includes('共 ' + images + ' 张原图'));
+    assert((await label('checkNote')).includes(tokens + 'Token'));
+    if (copy) await click('copyBody');
     await page.locator('#preview .dismiss').click();
     const [[request]] = await Promise.all([
       once(server, 'post', { signal: AbortSignal.timeout(5000) }), click('send')
     ]);
     assert.equal(await el('prompt').inputValue(), '');
+    assert(await el('usage').isHidden());
+    assert.equal(request.body.stream_options, undefined);
+    if (copy) assert.deepEqual(JSON.parse(await page.evaluate(() => window.copied)), request.body);
     // 图片在预览中省略，实际原图字节在下方单独核对。
     const compact = (_, value) =>
       typeof value === 'string' && value.includes(png.slice(0, 20)) ? '<image>' : value;
     assert.equal(JSON.stringify(request.body, compact), JSON.stringify(preview, compact));
-    return request;
+    return { ...request, note };
   }
 
   async function fresh(accept) {
@@ -138,8 +157,19 @@ async function run(page, origin) {
 
   assert(await el('depth').isDisabled());
   await configure('openai_compatible');
-  await el('files').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-  await page.locator('#uploads img').waitFor();
+  assert.equal(await estimate(), 0);
+  await el('prompt').fill('中文 English 12345');
+  const beforeImage = await estimate();
+  assert(beforeImage > 0);
+  await attach();
+  assert.equal(await estimate(), beforeImage);
+  assert.match(await label('estimate'), /1张图/);
+  await page.locator('#uploads .remove').click();
+  assert.doesNotMatch(await label('estimate'), /张图/);
+  await el('prompt').fill('');
+  assert.equal(await estimate(), 0);
+  assert.equal(posts, 0);
+  await attach();
   const initial = await send('原图');
   assert.deepEqual(initial.body, { model: chatModel, stream: true, messages: [{ role: 'user', content: [
     { type: 'text', text: '原图' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,' + png } }
@@ -156,7 +186,7 @@ async function run(page, origin) {
     if (index) await configure(spec.id, spec.model);
     await el('depth').selectOption('high');
     await click('historySwitch');
-    const { url, body, res } = await send('追问' + index);
+    const { url, body, res, note } = await send('追问' + index);
     assert.equal(url, '/v1' + spec.path);
     spec.check(body);
     const turns = body.messages || body.input || body.contents;
@@ -165,6 +195,7 @@ async function run(page, origin) {
     assert(JSON.stringify(turns[0]).includes(png));
     assert(JSON.stringify(turns[1]).includes('图片回答'));
     assert(!JSON.stringify(turns).includes(thought));
+    if (spec.id === 'anthropic') stream(res, { type: 'message_start', message: { usage: { ...claudeUsage, output_tokens: 1 } } });
     stream(res, spec.first);
     await el('thinkingText').waitFor();
     assert.equal(await el('thinkingText').textContent(), thought);
@@ -176,11 +207,20 @@ async function run(page, origin) {
     await el('prompt').fill('下一条草稿');
     await el('prompt').press('Enter');
     stream(res, ...spec.last);
+    if (spec.id === 'openai_compatible') {
+      await page.locator('#answer', { hasText: reply }).waitFor();
+      stream(res, { choices: [], usage: chatUsage }, '[DONE]');
+    }
     if (spec.id === 'responses') stream(res, { type: 'response.completed', response: spec.full });
     res.end();
     await done();
     assert.equal(posts, count);
     assert.equal(await el('prompt').inputValue(), '下一条草稿');
+    const measured = '本次用量·输入1234·输出36' + (spec.id === 'gemini' ? '·思考2' : '') + 'Token';
+    assert.equal(await label('usage'), measured);
+    await click('inspect');
+    assert.equal(await el('checkNote').textContent(), note);
+    await page.locator('#preview .dismiss').click();
     assert.equal(await el('thinkingText').textContent(), thought);
     assert.equal(await el('answer').textContent(), reply);
     if (!index) {
@@ -192,6 +232,7 @@ async function run(page, origin) {
     assert(!normal.body.stream && !normal.url.includes('streamGenerateContent'));
     json(normal.res, spec.full);
     await done();
+    assert.equal(await label('usage'), measured);
     assert.equal(await el('thinkingText').textContent(), thought);
     assert.equal(await el('answer').textContent(), reply);
     await click('stream');
@@ -288,6 +329,135 @@ async function run(page, origin) {
   await configure('gemini', 'gemini-2.0-flash');
   assert(await el('depth').isDisabled());
   console.log('OK MiniCPM, reset, failures and retries');
+
+  // 三轮独立问答。手选第三、第一轮，核对原图、顺序与未授权内容。
+  await configure('openai_compatible', chatModel);
+  await click('historySwitch');
+  await fresh(true);
+  const boxes = page.locator('#turnList input[type=checkbox]');
+  const countIs = async value => assert.equal(await el('turnCount').textContent(), value);
+  for (const question of ['第一轮', '不应发送', '']) {
+    if (question !== '不应发送') await attach();
+    const turn = await send(question);
+    assert.equal(turn.body.messages.length, 1);
+    json(turn.res, { choices: [{ message: { content: question + '答复', reasoning: thought } }] });
+    await done();
+  }
+  assert(await el('usage').isHidden());
+  assert.equal(await estimate(), 0);
+  await click('historySwitch');
+  await countIs('3 轮');
+  const allTokens = await estimate();
+  assert.match(await label('estimate'), /2张图/);
+  await click('pickHistory');
+  assert.equal(await boxes.count(), 3);
+  assert.equal(await page.locator('#turnList img').count(), 2);
+  assert(!(await el('turnList').textContent()).includes(thought));
+  await click('historyClear');
+  await boxes.nth(2).check();
+  await boxes.nth(0).check();
+  await click('historyApply');
+  await countIs('已选 2/3 轮');
+  assert((await estimate()) < allTokens);
+  for (const cancel of ['historyCancel', 'Escape']) {
+    await click('pickHistory');
+    await click('historyClear');
+    if (cancel === 'Escape') await page.keyboard.press('Escape');
+    else await click(cancel);
+    await el('historyDialog').waitFor({ state: 'hidden' });
+    await countIs('已选 2/3 轮');
+  }
+  await fresh(false);
+  await el('prompt').fill('');
+  await click('historySwitch');
+  assert.equal(await estimate(), 0);
+  await click('historySwitch');
+  for (const [i, spec] of protocols.entries()) {
+    if (i) {
+      await configure(spec.id, spec.model);
+      assert.equal(await estimate(), 0);
+      await click('historySwitch');
+    }
+    await countIs('已选 2/' + (3 + i) + ' 轮');
+    const { body, res } = await send('手选追问', !i);
+    const messages = body.messages || body.input || body.contents;
+    const assistant = i === 3 ? 'model' : 'assistant';
+    assert.deepEqual(messages.map(m => m.role), ['user', assistant, 'user', assistant, 'user']);
+    assert.match(JSON.stringify(messages[0]), /第一轮/);
+    assert(JSON.stringify(messages[0]).includes(png) && JSON.stringify(messages[2]).includes(png));
+    assert.doesNotMatch(JSON.stringify(body), /不应发送|示例摘要|hidden-signature/);
+    json(res, spec.full);
+    await done();
+  }
+  await countIs('已选 2/7 轮');
+  await click('pickHistory');
+  for (const box of await boxes.all()) await box.check();
+  await click('historyApply');
+  await countIs('已选 7/7 轮');
+  const manual = await send('逐个选满');
+  json(manual.res, protocols[3].full);
+  await done();
+  await countIs('已选 7/8 轮');
+  await click('pickHistory');
+  await click('historyClear');
+  await click('historyApply');
+  await configure('openai_compatible', chatModel);
+  await click('historySwitch');
+  await countIs('已选 0/8 轮');
+  const empty = await send('零轮');
+  assert.deepEqual(empty.body.messages, [{ role: 'user', content: '零轮' }]);
+  json(empty.res, { choices: [{ message: { content: reply } }], usage: { prompt_tokens: 0 } });
+  await done();
+  assert.equal(await label('usage'), '本次用量·输入0Token');
+  await countIs('已选 0/9 轮');
+  await click('pickHistory');
+  await click('historyAll');
+  await click('historyApply');
+  const noTail = await send('无统计尾包');
+  assert.equal(noTail.body.messages.length, 19);
+  stream(noTail.res, chat({ content: reply }), chatEnd);
+  await done(); // 服务未发送 [DONE]，也未主动关闭连接。
+  noTail.res.end();
+  assert(await el('usage').isHidden());
+  await countIs('10 轮');
+  const badTail = await send('统计尾包损坏');
+  stream(badTail.res, chat({ content: reply }), chatEnd, '{"choices":[],"usage":');
+  badTail.res.end();
+  await done();
+  assert(await el('usage').isHidden());
+  assert.equal(await el('answer').textContent(), reply);
+  assert.equal(await el('prompt').inputValue(), '');
+  await countIs('11 轮');
+  const lateError = await send('服务报错');
+  stream(lateError.res, chat({ content: reply }), chatEnd, { error: { message: 'provider error' } });
+  lateError.res.end();
+  await done();
+  assert.match(await el('failure').textContent(), /provider error/);
+  await countIs('11 轮');
+  const zero = await send('服务返回零值');
+  json(zero.res, { choices: [{ message: { content: reply } }], usage: { prompt_tokens: 0, completion_tokens: 0 } });
+  await done();
+  assert.equal(await label('usage'), '服务返回·输入0·输出0Token（实际用量未知）');
+  await countIs('12 轮');
+  await fresh(true);
+  assert.equal(await estimate(), 0);
+
+  // 仅预览，不向官方接口发送。页面路由也会拒绝所有外部请求。
+  await click('configure');
+  await el('base').fill('https://api.openai.com/v1');
+  await page.locator('#profile [type=submit]').click();
+  await el('settings').waitFor({ state: 'hidden' });
+  await el('prompt').fill('仅预览');
+  const beforePreview = posts;
+  for (const streaming of [true, false]) {
+    if (!streaming) await click('stream');
+    await click('peek');
+    const preview = JSON.parse(await el('json').textContent());
+    assert.deepEqual(preview.stream_options, streaming ? { include_usage: true } : undefined);
+    await page.locator('#preview .dismiss').click();
+  }
+  assert.equal(posts, beforePreview);
+  console.log('OK token estimates, usage, history selection and stream termination');
 }
 
 async function main() {

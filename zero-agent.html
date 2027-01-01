@@ -74,6 +74,13 @@ textarea{display:block;resize:none;width:100%;height:86px;max-height:35svh;backg
 #choose{min-width:0;padding:0 10px}
 .clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #choose svg:last-child{width:15px;color:var(--muted)}
+.depth-control{position:relative;flex:none;gap:6px;margin:0;height:38px;padding:0 9px;color:#474a43;font-size:14px;font-weight:500;border-radius:10px;cursor:pointer}
+.depth-control:hover{background:#2022190c}
+.depth-control:focus-within{outline:3px solid #f49764}
+.depth-control svg:last-of-type{width:15px;color:var(--muted)}
+#depthValue{color:var(--muted)}
+.depth-control:has(option:checked:not([value=default])) #depthValue{color:var(--green);font-weight:600}
+#depth{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 #models{position:absolute;z-index:2;bottom:67px;left:16px;width:min(350px,calc(100% - 32px));max-height:45svh;overflow:auto;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 50px #25231320}
 #models button{justify-content:flex-start;gap:12px;text-align:left;width:100%;padding:10px}
 #models small{display:block;color:var(--muted);font-size:12px;font-weight:400}
@@ -91,14 +98,14 @@ textarea{display:block;resize:none;width:100%;height:86px;max-height:35svh;backg
 #stop svg{fill:currentColor;width:17px;height:17px}
 .meta{justify-content:center;gap:12px;color:var(--muted);margin-top:15px;font-size:13px}
 .meta svg,.small svg{width:16px;height:16px}
-.meta>span{gap:6px}
 .meta .divider{height:12px}
 .meta button{font-size:inherit;gap:6px;margin:0 -6px;padding:5px 7px}
 .meta button:hover{color:var(--ink)}
-.meta>span svg{color:var(--green)}
-#stream:before{content:"";width:25px;height:15px;border-radius:10px;background:radial-gradient(circle at 7.5px center,#fff 5px,transparent 5.7px),#aaa9a1}
-#stream[aria-checked=true]:before{background:radial-gradient(circle at 17.5px center,#fff 5px,transparent 5.7px),var(--green)}
-#stream:disabled{opacity:.65}
+.meta [role=switch]:before{content:"";width:25px;height:15px;border-radius:10px;background:radial-gradient(circle at 7.5px center,#fff 5px,transparent 5.7px),#aaa9a1}
+.meta [aria-checked=true]:before{background:radial-gradient(circle at 17.5px center,#fff 5px,transparent 5.7px),var(--green)}
+.meta button:disabled{opacity:.65}
+#turnCount{color:var(--green);font-weight:600;font-variant-numeric:tabular-nums}
+#turnCount:empty{display:none}
 #drop{position:absolute;inset:4px;border-radius:20px;border:2px dashed var(--accent);background:#fff7eeef;justify-content:center;color:#b14d1c;font-weight:600;pointer-events:none;z-index:1}
 .photos{display:flex;flex-wrap:wrap;gap:10px;max-height:180px;overflow:auto;padding:6px}
 .photos:empty{display:none}
@@ -120,10 +127,18 @@ textarea{display:block;resize:none;width:100%;height:86px;max-height:35svh;backg
 #replyHead{margin:30px 0 10px;gap:10px}
 #replyHead canvas{width:30px}
 #answerModel{font-size:15px}
+#thinking{margin:12px 0 18px;color:#62655c;font-size:14px}
+#thinking summary{display:flex;align-items:center;gap:6px;list-style:none;width:fit-content;cursor:pointer;font-weight:550}
+#thinking summary::-webkit-details-marker{display:none}
+#thinking summary svg{width:16px;height:16px}
+#thinking summary svg:last-child{transform:rotate(-90deg)}
+#thinking[open] summary svg:last-child{transform:none}
+#thinkingText{border-left:2px solid #dfdfd5;padding:0 14px;margin:9px 7px;line-height:1.8;font-size:14px;max-height:min(32svh,270px);overflow:auto}
+#thinking.busy summary svg:first-child{color:var(--accent)}
 #answer{line-height:1.85}
-#answer.streaming:after{content:"";display:inline-block;width:6px;height:1em;vertical-align:-.1em;margin-left:3px;background:var(--accent);border-radius:1px}
+.streaming:after{content:"";display:inline-block;width:6px;height:1em;vertical-align:-.1em;margin-left:3px;background:var(--accent);border-radius:1px}
 @media(prefers-reduced-motion:no-preference){
-  #answer.streaming:after{animation:pulse .75s ease-in-out infinite alternate}
+  .streaming:after{animation:pulse .75s ease-in-out infinite alternate}
   @keyframes pulse{to{opacity:.25}}
 }
 #answer code{font: .88em/1.7 var(--mono);padding:2px 5px;background:#edece6;border-radius:5px}
@@ -196,6 +211,7 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
   #composer{border-radius:20px;padding:15px 12px 12px}
   textarea{font-size:16px;min-height:95px}
   .actions .left{gap:2px}
+  .depth-control,#choose{padding:0 6px;font-size:13px;gap:4px}
   #pick{width:38px;padding:0}
   #pick span{display:none}
   #pick svg{width:20px;height:20px}
@@ -206,9 +222,14 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
   .foot button{padding:8px 11px}
   #result{margin-bottom:24px}
 }
+@media(max-width:480px){
+  .depth-control .depthLabel,#choose svg:first-child{display:none}
+  .meta{gap:7px}
+}
 @media(max-width:360px){
-  .meta{gap:6px;font-size:11px}
+  .meta{gap:6px;font-size:11px;justify-content:space-between}
   .meta button{margin:0;padding:5px 0}
+  .meta .divider,#peek svg{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -219,7 +240,7 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
   <symbol id="gear" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.5 2.6 1.5 2.5-.6 2 3.4-1.8 2v2.5l1.8 2-2 3.4-2.5-.6-2.6 1.4L14 22h-4l-.7-2.5-2.6-1.4-2.5.6-2-3.4 1.8-2v-2.5l-1.8-2 2-3.4 2.5.6 2.6-1.5Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
   <symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.7"/><path d="m4 19 5-5 3 3 5-6 4 4"/></symbol>
   <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3.5 7.3 12 12l8.5-4.7M12 12v10"/></symbol>
-  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.8 8.8 8 11 4.2-2.2 8-6 8-11V5zM8.5 12l2.5 2.5 4.7-5"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-3-4-3.6-4-8a7 7 0 0 1 14 0c0 4.4-4 5-4 8ZM10 21h4m-2-5v-5m-2.5-2L12 11l2.5-2"/></symbol>
   <symbol id="braces" viewBox="0 0 24 24"><path d="M9 3H8a3 3 0 0 0-3 3v3c0 2-1 3-3 3 2 0 3 1 3 3v3a3 3 0 0 0 3 3h1m6-18h1a3 3 0 0 1 3 3v3c0 2 1 3 3 3-2 0-3 1-3 3v3a3 3 0 0 1-3 3h-1"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
@@ -241,6 +262,10 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
     <div id="question"><div id="submitted" class="photos"></div><div id="questionText" class="prose" dir="auto"></div></div>
     <div id="replyHead" class="row"><canvas class="bot" width="22" height="20" aria-hidden="true"></canvas><strong id="answerModel" class="clip"></strong></div>
     <div id="pending" class="row" role="status">正在等待模型回复…</div>
+    <details id="thinking" hidden>
+      <summary><svg><use href="#bulb"/></svg><span id="thinkingState">思考内容</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="prose" id="thinkingText" dir="auto"></div>
+    </details>
     <div id="answer" class="prose" dir="auto" aria-live="polite"></div>
     <div id="failure" class="error" role="alert"></div>
     <div id="resultBar" class="row">
@@ -256,6 +281,11 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
         <input type="file" hidden multiple accept="image/jpeg,image/png,image/webp" id="files">
         <button id="pick" title="添加图片，也可以拖入或粘贴" aria-label="添加图片"><svg><use href="#picture"/></svg><span>添加图片</span></button>
         <button id="choose" aria-expanded="false" aria-controls="models"><svg><use href="#cube"/></svg><span class="clip" id="modelName">选择模型</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <label class="row depth-control" id="depthControl" title="思考深度由模型和服务支持情况决定">
+          <svg><use href="#bulb"/></svg><span class="depthLabel">思考深度</span><span id="depthValue">默认</span>
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          <select id="depth" aria-label="思考深度"><option value="default">默认</option></select>
+        </label>
         <div id="models" hidden>
           <div id="choices"></div>
           <button id="newModel"><svg><use href="#plus"/></svg>添加模型</button>
@@ -271,7 +301,7 @@ input:focus,select:focus{border-color:#ed926c;box-shadow:0 0 0 3px #f0673114}
   </section>
   <p id="notice" class="error" role="alert"></p>
   <div class="meta row">
-    <span class="row" title="不附带历史、系统提示词或工具描述"><svg><use href="#shield"/></svg>仅发送本次输入</span>
+    <button id="historySwitch" role="switch" aria-checked="false" title="关闭时只发送本次输入。开启后带上当前任务内已完成的图文问答">带上历史<span id="turnCount"></span></button>
     <span class="divider"></span>
     <button id="stream" role="switch" aria-checked="true" title="接收并逐段显示回复。服务不支持时可关闭">流式输出</button>
     <span class="divider"></span>
@@ -610,44 +640,174 @@ function endpoint({protocol,base,model},catalog=false){
   return url.href;
 }
 
-// 请求只取当前输入与选中模型。历史消息、页面文本和密钥不进入请求体。
-function makeRequest(config,text,images){
-  const {protocol,model}=config;
-  const message=content=>[{role:"user",content}];
-  const parts=text?[{type:"text",text}]:[];
-  let body;
-  if(protocol==="anthropic"){
-    const content=images.map(({type,data})=>({type:"image",source:{type:"base64",media_type:type,data}}));
-    body={model,max_tokens:4096,messages:message([...content,...parts])};
-  }else if(protocol==="gemini"){
-    const media=images.map(({type,data})=>({inlineData:{mimeType:type,data}}));
-    body={contents:[{role:"user",parts:[...media,...(text?[{text}]:[])]}]};
-  }else if(protocol==="responses"){
-    const content=text?[{type:"input_text",text}]:[];
-    for(const img of images)content.push({type:"input_image",image_url:img.src});
-    body={model,store:false,input:message(content)};
-  }else{
-    for(const img of images)parts.push({type:"image_url",image_url:{url:img.src}});
-    body={model,messages:message(images.length?parts:text)};
+// 任务记录只保存在内存中。开关决定下一次请求是否携带已完成的问答。
+const turns=[],depth=$("depth"),historySwitch=$("historySwitch");
+const withHistory=()=>historySwitch.getAttribute("aria-checked")==="true";
+function setHistory(enabled){
+  historySwitch.setAttribute("aria-checked",String(enabled));
+  $("turnCount").textContent=enabled?turns.length+" 轮":"";
+  historySwitch.title=enabled?"下次发送会带上当前任务中已完成的图文问答，不含思考内容。":"只发送本次输入。开启后会带上本任务内的图文问答，包括关闭期间的记录。";
+  promptBox.placeholder=enabled&&turns.length?"继续对话，或拖入图片…":
+    $("result").hidden?"输入提示词，或拖入图片…":"输入新的独立任务…";
+}
+historySwitch.onclick=()=>setHistory(!withHistory());
+
+function thinkingMode({protocol,model=""}){
+  if(protocol==="openai_compatible"&&/minicpm[-_]?o[-_]?5[._-]5/i.test(model))return "switch";
+  if(protocol==="gemini")return /gemini-2\.5/i.test(model)?"geminiBudget":"geminiLevel";
+  if(protocol==="anthropic")return /claude-(?:3|(?:opus|sonnet|haiku)-4(?:-[015](?:-|$)|$|-\d{8}))/i.test(model)?"budget":"adaptive";
+  return protocol==="responses"?"responses":"effort";
+}
+function depthOptions(config){
+  if(!config)return [];
+  const {model}=config,mode=thinkingMode(config);
+  const levels=["low","medium","high"];
+  if(/^(?:gpt-4|gpt-3\.5|gemini-(?:1\.|2\.0)|claude-3-(?!7))/i.test(model))return [];
+  if(mode==="switch")return ["on","none"];
+  if(mode==="geminiLevel")return /gemini-3(?:\.0)?-pro/i.test(model)?["low","high"]:levels;
+  if(mode==="geminiBudget"&&/pro/i.test(model))return levels;
+  if(/^(?:o[134](?:-|$)|gpt-5(?:-|$)|claude-(?:opus|sonnet)-5-5)/i.test(model))return levels;
+  return ["none",...levels];
+}
+depth.onchange=()=>{$("depthValue").textContent=depth.selectedOptions[0].textContent};
+function resetDepth(config){
+  const names={default:"默认",none:"关闭",on:"开启",low:"低",medium:"中",high:"高"};
+  const options=depthOptions(config);
+  depth.replaceChildren(...["default",...options].map(v=>new Option(names[v],v)));
+  depth.onchange();
+  $("depthControl").title=options.includes("on")?"此模型支持开启或关闭思考，需服务端支持模板参数。":
+    options.length?"默认沿用模型设置。若服务拒绝指定档位，请改回默认。":
+    config?"此模型未提供可调思考深度。":"选择模型后可设置思考深度。";
+  depth.disabled=!options.length;
+}
+function applyDepth(body,config){
+  const effort=depth.value;
+  if(effort==="default")return;
+  const off=effort==="none",budget={none:0,low:1024,medium:4096,high:8192}[effort];
+  switch(thinkingMode(config)){
+    case "switch":body.chat_template_kwargs={enable_thinking:!off};break;
+    case "responses":body.reasoning=off?{effort}:{effort,summary:"auto"};break;
+    case "adaptive":
+      body.thinking=off?{type:"disabled"}:{type:"adaptive",display:"summarized"};
+      if(!off)body.output_config={effort};
+      break;
+    case "budget":
+      body.thinking=off?{type:"disabled"}:{type:"enabled",budget_tokens:budget};
+      body.max_tokens+=budget;
+      break;
+    case "geminiBudget":
+      body.generationConfig={thinkingConfig:{thinkingBudget:budget,includeThoughts:!off}};
+      break;
+    case "geminiLevel":
+      body.generationConfig={thinkingConfig:{thinkingLevel:effort.toUpperCase(),includeThoughts:true}};
+      break;
+    default:body.reasoning_effort=effort;
   }
+}
+
+function userMessage(protocol,text,images){
+  if(protocol==="gemini"){
+    const parts=images.map(({type,data})=>({inlineData:{mimeType:type,data}}));
+    if(text)parts.push({text});
+    return {role:"user",parts};
+  }
+  let content;
+  if(protocol==="anthropic"){
+    content=images.map(({type,data})=>({type:"image",source:{type:"base64",media_type:type,data}}));
+    if(text)content.push({type:"text",text});
+  }else if(protocol==="responses"){
+    content=text?[{type:"input_text",text}]:[];
+    for(const img of images)content.push({type:"input_image",image_url:img.src});
+  }else if(images.length){
+    content=text?[{type:"text",text}]:[];
+    for(const img of images)content.push({type:"image_url",image_url:{url:img.src}});
+  }else content=text;
+  return {role:"user",content};
+}
+function makeRequest(config,text,images){
+  const {protocol,model}=config,history=withHistory()?turns:[];
+  const messages=[];
+  let count=images.length;
+  for(const turn of history){
+    count+=turn.images.length;
+    messages.push(userMessage(protocol,turn.text,turn.images));
+    messages.push(protocol==="gemini"?{role:"model",parts:[{text:turn.reply}]}:{role:"assistant",content:turn.reply});
+  }
+  messages.push(userMessage(protocol,text,images));
+  let body;
+  if(protocol==="gemini")body={contents:messages};
+  else if(protocol==="responses")body={model,store:false,input:messages};
+  else if(protocol==="anthropic")body={model,max_tokens:4096,messages};
+  else body={model,messages};
+  applyDepth(body,config);
   const stream=streaming();
   if(stream&&protocol!=="gemini")body.stream=true;
-  return {url:config.base?endpoint(config):"",body:JSON.stringify(body),count:images.length,stream};
+  return {url:config.base?endpoint(config):"",body:JSON.stringify(body),count,rounds:history.length,stream};
 }
-function answerText(protocol,data){
+// 只提取接口公开的文本，不读取签名、加密块或工具调用。
+function replyParts(protocol,data){
   function read(parts){
     if(typeof parts==="string")return parts;
     if(!Array.isArray(parts))return "";
-    return parts.filter(p=>!p.thought).map(p=>p.text||p.refusal||"").filter(Boolean).join("\n");
+    return parts.map(p=>p.text||p.refusal||"").filter(Boolean).join("\n");
   }
-  if(protocol==="anthropic")return read(data.content);
-  if(protocol==="gemini")return read(data.candidates?.[0]?.content?.parts);
-  if(protocol==="responses")return data.output_text || (data.output||[]).filter(item=>item.type==="message").map(item=>read(item.content)).join("\n");
+  if(protocol==="anthropic"){
+    const blocks=data.content||[];
+    const stop=data.stop_reason||data.delta?.stop_reason;
+    return {incomplete:stop&&!["end_turn","stop_sequence","refusal"].includes(stop),
+      text:read(blocks.filter(p=>p.type==="text")),
+      thinking:blocks.filter(p=>p.type==="thinking").map(p=>p.thinking).join("\n")};
+  }
+  if(protocol==="gemini"){
+    const candidate=data.candidates?.[0],parts=candidate?.content?.parts||[];
+    return {text:read(parts.filter(p=>!p.thought)),thinking:read(parts.filter(p=>p.thought)),
+      done:!!candidate?.finishReason,incomplete:candidate?.finishReason&&candidate.finishReason!=="STOP"};
+  }
+  if(protocol==="responses"){
+    const output=data.output||[];
+    return {
+      incomplete:data.status&&data.status!=="completed",
+      text:data.output_text||output.filter(i=>i.type==="message").map(i=>read(i.content)).join("\n"),
+      thinking:output.filter(i=>i.type==="reasoning").map(i=>read(i.summary)).join("\n")
+    };
+  }
   const choice=data.choices?.[0],msg=choice?.delta||choice?.message;
-  return read(msg?.content)||msg?.refusal||"";
+  return {text:read(msg?.content)||msg?.refusal||"",
+    incomplete:["length","content_filter","tool_calls","function_call","error"].includes(choice?.finish_reason),
+    thinking:read(msg?.reasoning_content)||read(msg?.reasoning),done:!!choice?.finish_reason};
 }
 
-function streamPart(protocol,event,payload,hasText){
+// 兼容只在开头输出 <think> 的服务。保留可能跨包的标签前缀，正文内的示例按原文显示。
+function taggedReply(){
+  const open="<think>",close="</think>";
+  let phase="start",buffer="";
+  return (text,done)=>{
+    if(phase==="answer")return {text};
+    buffer+=text;
+    if(phase==="start"){
+      const head=buffer.trimStart();
+      if(!done&&open.startsWith(head)&&head!==open)return {};
+      if(!head.startsWith(open)){
+        phase="answer";
+        return {text:buffer};
+      }
+      phase="thinking";
+      buffer=head.slice(open.length);
+    }
+    const end=buffer.indexOf(close);
+    if(end!==-1){
+      phase="answer";
+      return {thinking:buffer.slice(0,end),text:buffer.slice(end+close.length)};
+    }
+    let keep=done?0:Math.min(buffer.length,close.length-1);
+    while(keep&&!close.startsWith(buffer.slice(-keep)))keep--;
+    const thinking=buffer.slice(0,buffer.length-keep);
+    buffer=buffer.slice(thinking.length);
+    return {thinking};
+  };
+}
+
+function streamPart(protocol,event,payload){
   if(payload.trim()==="[DONE]")return {done:true};
   if(!payload.trim()||event==="ping")return {};
   let data;
@@ -660,30 +820,37 @@ function streamPart(protocol,event,payload,hasText){
   }
   if(protocol==="responses"){
     if(type==="response.output_text.delta"||type==="response.refusal.delta")return {text:data.delta};
-    if(type==="response.completed")return {done:true,text:hasText?"":answerText(protocol,data.response||{})};
+    if(type==="response.reasoning_summary_text.delta")return {thinking:data.delta};
+    if(type==="response.completed")return {...replyParts(protocol,data.response||{}),final:true,done:true};
     return {};
   }
   if(protocol==="anthropic"){
-    if(type==="content_block_start"&&data.content_block?.type==="text")return {text:data.content_block.text};
-    if(type==="content_block_delta"&&data.delta?.type==="text_delta")return {text:data.delta.text};
+    if(type==="content_block_start")return replyParts(protocol,{content:[data.content_block]});
+    if(type==="message_delta")return replyParts(protocol,data);
+    if(type==="content_block_delta"){
+      if(data.delta?.type==="thinking_delta")return {thinking:data.delta.thinking};
+      if(data.delta?.type==="text_delta")return {text:data.delta.text};
+    }
     return {done:type==="message_stop"};
   }
-  if(protocol==="gemini"){
-    return {text:answerText(protocol,data),done:!!data.candidates?.[0]?.finishReason};
-  }
-  const choice=data.choices?.[0];
-  if(!choice)return {};
-  return {text:answerText(protocol,data),done:!!choice.finish_reason};
+  return replyParts(protocol,data);
 }
 
 const promptBox=$("prompt"), settings=$("settings");
 let profiles=[],selected=0,editing=-1,keepKey=false;
 async function updateProfiles(action,params){
+  const previous=profiles[selected];
   const result=await platform(action,params);
   if(action==="load")$("stream").setAttribute("aria-checked",String(result.stream));
   $("notice").textContent=result.temporary?"无法使用浏览器存储，当前配置仅在本页有效。":"";
   profiles=result.profiles;
   selected=result.selected;
+  const next=profiles[selected];
+  // 浏览器端删除配置后会重排下标，同一位置可能已属于另一个账号。
+  if(action!=="select"||previous?.id!==next?.id){
+    setHistory(false);
+    resetDepth(next);
+  }
   showSelected();
 }
 const missingKey=p=>!usesKeychain&&p?.needsKey&&!p.key;
@@ -914,7 +1081,8 @@ function refresh(){
   $("send").hidden=!!running;
   $("stop").hidden=!running;
   $("send").disabled=busy||(!images.length&&!promptBox.value.trim());
-  ["pick","peek","start","configure","choose","stream"].forEach(id=>$(id).disabled=busy);
+  ["pick","peek","start","configure","choose","stream","historySwitch"].forEach(id=>$(id).disabled=busy);
+  depth.disabled=busy||depth.options.length===1;
   document.querySelectorAll(".remove").forEach(b=>b.disabled=busy);
   promptBox.style.height="auto";
   promptBox.style.height=Math.max(86,promptBox.scrollHeight)+"px";
@@ -1015,8 +1183,9 @@ function preview(request,sent){
     return v;
   };
   $("json").textContent=JSON.stringify(JSON.parse(request.body),compact,2);
-  $("checkNote").textContent=(request.count?request.count+" 张原图，复制时包含完整编码。":"")+
-    "页面只提交本次输入和接口参数。服务端可能另加指令。";
+  $("checkNote").textContent=(request.rounds?"包含 "+request.rounds+" 轮历史问答和本次输入。":"仅包含本次输入。")+
+    (request.count?"共 "+request.count+" 张原图，复制时包含完整编码。":"")+
+    "不附带思考内容。服务端可能另加指令。";
   $("copyBody").onclick=()=>copyText($("copyBody"),request.body);
   $("preview").showModal();
   $("json").scrollTop=0;
@@ -1067,18 +1236,82 @@ function clearDraft(){
   $("notice").textContent="";
 }
 $("start").onclick=()=>{
-  if((images.length||promptBox.value)&&!confirm("清空当前草稿并开始新任务？"))return;
+  if((images.length||promptBox.value)&&!confirm("清空当前草稿和任务记录，开始新任务？"))return;
   clearDraft();
+  turns.length=0;
   lastRequest=null;
   $("copyAnswer").onclick=null;
-  promptBox.placeholder="输入提示词，或拖入图片…";
   $("intro").hidden=false;
   $("result").hidden=true;
+  setHistory(false);
+  clearThinking();
   $("submitted").replaceChildren();
   $("answer").textContent=$("failure").textContent=$("questionText").textContent="";
   refresh();
   promptBox.focus();
 };
+function clearThinking(){
+  $("thinking").hidden=true;
+  $("thinking").open=true;
+  $("thinkingText").textContent="";
+}
+function replyView(protocol){
+  const answer=$("answer"),panel=$("thinking"),details=$("thinkingText");
+  const live=document.createTextNode(""),thought=document.createTextNode("");
+  const split=taggedReply();
+  const nearEnd=()=>document.documentElement.scrollHeight-window.scrollY-window.innerHeight<48;
+  function state(busy){
+    panel.classList.toggle("busy",busy);
+    details.classList.toggle("streaming",busy);
+    $("thinkingState").textContent=busy?"正在思考…":protocol==="openai_compatible"?"思考内容":"思考摘要";
+  }
+  function append(part){
+    let {text="",thinking=""}=part;
+    if(part.final){
+      if(live.length)text="";
+      if(thought.length)thinking="";
+    }
+    if(protocol==="openai_compatible"){
+      const parsed=split(text,part.done);
+      text=parsed.text||"";
+      thinking+=parsed.thinking||"";
+    }
+    if(!thought.length&&!thinking.trim())thinking="";
+    if(!text&&!thinking)return;
+    const follow=nearEnd();
+    $("pending").hidden=true;
+    if(thinking){
+      const tail=details.scrollHeight-details.scrollTop-details.clientHeight<32;
+      if(!thought.length){
+        panel.hidden=false;
+        details.append(thought);
+        state(true);
+      }
+      thought.appendData(thinking);
+      if(tail)details.scrollTop=details.scrollHeight;
+    }
+    if(text){
+      if(!live.length){
+        state(false);
+        answer.classList.add("streaming");
+        answer.append(live);
+      }
+      live.appendData(text);
+    }
+    if(follow)window.scrollTo(0,document.documentElement.scrollHeight);
+  }
+  function finish(){
+    const follow=live.length&&nearEnd();
+    state(false);
+    answer.classList.remove("streaming");
+    if(live.data.trim()){
+      renderReply(live.data);
+      $("copyAnswer").hidden=false;
+    }
+    if(follow)window.scrollTo(0,document.documentElement.scrollHeight);
+  }
+  return {append,finish,get text(){return live.data}};
+}
 function requestError(err){
   return !usesKeychain&&err instanceof TypeError?"浏览器无法读取响应。请检查地址、端口、代理和跨域权限。":err.message;
 }
@@ -1098,29 +1331,20 @@ async function send(){
   $("questionText").textContent=text;
   showImages($("submitted"),sentImages);
   clearDraft();
-  promptBox.placeholder="输入新的独立任务…";
+  setHistory(withHistory());
+  clearThinking();
   refresh();
   promptBox.focus({preventScroll:true});
   window.scrollTo(0,0);
-  const answer=$("answer"),live=document.createTextNode("");
-  let reply="",complete=false;
-  const nearEnd=()=>document.documentElement.scrollHeight-window.scrollY-window.innerHeight<48;
-  function receive(event,payload){
-    const part=streamPart(config.protocol,event,payload,!!reply);
-    if(typeof part.text==="string"&&part.text){
-      const follow=nearEnd();
-      if(!reply){
-        $("pending").hidden=true;
-        answer.classList.add("streaming");
-        answer.append(live);
-      }
-      reply+=part.text;
-      live.appendData(part.text);
-      if(follow)window.scrollTo(0,document.documentElement.scrollHeight);
-    }
+  const view=replyView(config.protocol);
+  let complete=false;
+  function accept(part){
+    view.append(part);
+    if(part.incomplete)throw Error("模型未完成回复，本轮不会加入历史。");
     complete=!!part.done;
     return complete;
   }
+  const receive=(event,payload)=>accept(streamPart(config.protocol,event,payload));
   try{
     const res=await request(lastRequest.url,config,running.signal,lastRequest.body,lastRequest.stream?receive:null);
     if(res.streamed){
@@ -1132,9 +1356,11 @@ async function send(){
         throw Error("HTTP "+res.status+" · "+msg.slice(0,400));
       }
       if(!data)throw Error("没有收到 JSON 回复，请检查服务协议与接口地址。");
-      reply=answerText(config.protocol,data);
+      accept({...replyParts(config.protocol,data),done:true});
     }
-    if(!reply.trim())throw Error("模型没有返回文本。请核对模型能力和接口协议。");
+    running.signal.throwIfAborted();
+    if(!view.text.trim())throw Error("模型没有返回正文。请核对模型能力和接口协议。");
+    turns.push({text,images:sentImages,reply:view.text});
   }catch(err){
     if(!promptBox.value&&!images.length){
       promptBox.value=text;
@@ -1144,16 +1370,11 @@ async function send(){
     const message=running.signal.aborted?"已停止请求。":requestError(err);
     $("failure").textContent=config.key?message.replaceAll(config.key,"***"):message;
   }finally{
-    const follow=answer.classList.contains("streaming")&&nearEnd();
-    answer.classList.remove("streaming");
-    if(reply.trim()){
-      renderReply(reply);
-      $("copyAnswer").hidden=false;
-    }
+    view.finish();
     running=null;
     $("pending").hidden=true;
+    setHistory(withHistory());
     refresh();
-    if(follow)window.scrollTo(0,document.documentElement.scrollHeight);
   }
 }
 $("stop").onclick=()=>running?.abort();
